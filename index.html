@@ -55,6 +55,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .only{display:none}
 .cb{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0 0}
 .cb input{width:20px;height:20px;flex:none}
+.part{border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) 72px 84px;gap:6px;align-items:center}
+.part input[type=text],.part input[type=number]{min-height:40px;padding:6px 8px}
+.part .opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+.part .opts label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)}
+.part .opts input[type=checkbox]{width:18px;height:18px}
+.part .opts button{margin-left:auto;min-height:36px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:4px 10px;cursor:pointer}
+.part .mv{display:flex;gap:4px}
+.part details.deco{flex-basis:100%;font-size:13px}.part details.deco summary{cursor:pointer;min-height:32px;padding:4px 0;color:var(--navy);font-weight:700}
+.part .dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}.part .dg label{display:flex;flex-direction:column;align-items:stretch;gap:2px;color:var(--mute)}
+.part .dg select,.part .dg input{min-height:36px;padding:4px 6px;font-size:16px;width:100%}
 .nudge{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
 .nudge .chip{min-width:44px;min-height:44px;font-size:16px;border-radius:6px}
 .nudge select{width:auto;min-height:44px}
@@ -73,6 +83,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         <option value="table">表・比較表</option>
         <option value="rank">ランキング</option>
         <option value="list">箇条書き囲み</option>
+        <option value="stack">積み上げ棒グラフ(内訳つき)</option>
       </optgroup>
       <optgroup label="画像生成で作るもの(Gemini)">
         <option value="title">連載タイトル(書き文字)</option>
@@ -105,6 +116,73 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="unit">単位</label><input id="unit" type="text"></div>
       <div><label for="src">出典</label><input id="src" type="text"></div>
     </div>
+    <div class="row2">
+      <div><label for="numFmt">数値の書き方</label><select id="numFmt"><option value="normal">そのまま(19213億円)</option><option value="jp">兆・億・万で区切る(1兆9213億円)</option></select></div>
+      <div><label for="comma">桁区切りのカンマ</label><select id="comma"><option value="on">あり(1,099)</option><option value="off">なし(1099)</option></select></div>
+    </div>
+    <p class="hint">「兆・億・万で区切る」は、単位が「億〜」「万〜」で始まるとき(億円・万人など)に使えます。ランキング・棒・横棒・折れ線・円・積み上げ棒で使えます(棒・折れ線の数値と目盛りは「1兆2000億」のように単位の頭まで付けます)。</p>
+  </fieldset>
+  <fieldset id="titleBox">
+    <legend>書き文字(連載タイトル)を組む</legend>
+    <label for="tPreset">見本から始める</label>
+    <select id="tPreset"><option value="">選んでください</option><option value="book">横書き2段(本の形の枠)</option><option value="vert">縦書き+年号を横組み</option><option value="hor">横書き+年号</option><option value="sq">正方形2行・縁取り</option><option value="masu">マス目(1字ずつ枠)</option><option value="circles">丸に1字ずつ(横長)</option><option value="sugao">大きな丸2つ(正方形)</option><option value="cube">積み木(縦)</option><option value="polka">水玉の帯(縦)</option><option value="goban">碁石+帯(縦)</option><option value="cross">枠の列+傾いた四角(縦)</option><option value="machikado">丸を2列にずらす(縦)</option><option value="pennant">矢印の帯(縦)</option><option value="finland">柄の枠+小見出し(縦)</option></select>
+    <div class="row">
+      <div><label for="tDir">向き</label><select id="tDir"><option value="h">横書き</option><option value="v">縦書き</option><option value="grid">マス目・横書き</option><option value="gridv">マス目・縦書き</option></select></div>
+      <div><label for="tFont">書体</label><select id="tFont"><option value="g">ゴシック</option><option value="m">明朝</option><option value="r">丸ゴシック</option></select></div>
+      <div><label for="tWt">太さ</label><select id="tWt"><option value="900">極太</option><option value="700">太</option><option value="400">標準</option></select></div>
+      <div><label for="tAlign">そろえ</label><select id="tAlign"><option value="c">中央</option><option value="s">左・上</option><option value="e">右・下</option></select></div>
+      <div><label for="tLs">字間 %</label><input id="tLs" type="number" min="-30" max="100" step="5" value="0"></div>
+      <div><label for="tLg">行間 %</label><input id="tLg" type="number" min="-30" max="150" step="5" value="15"></div>
+    </div>
+    <label>文字の部品(1つずつ大きさ・色を決められます)</label>
+    <div id="partsEd"></div>
+    <div class="chips"><button type="button" class="chip" id="pAdd">部品を追加</button><button type="button" class="chip" id="pFromTtl">見出し欄から作り直す</button></div>
+    <input type="hidden" id="tParts" value="[]">
+    <p class="hint">大きさは相対値です(100が基準)。部品ごとの「飾り」で、1字ずつ丸・四角・積み木などの形を敷いたり、傾けたり、ずらしたりできます。「枠に合わせる」がオンなら全体を掲載サイズに収めます。「横組み」は縦書きの中で横に並べる部品(年号など)。「改行」を付けた部品の後で、次の行(縦書きなら次の列)に移ります。色は 墨・白・紺・藍・青・青緑・深緑・緑・黄緑・赤・茶・金 など、または #色コード。</p>
+    <div class="row">
+      <div><label for="tFit">枠に合わせる</label><select id="tFit"><option value="on">オン</option><option value="off">オフ(ptどおり)</option></select></div>
+      <div><label for="tFx">文字の効果</label><select id="tFx"><option value="none">なし</option><option value="ow">白い縁取り</option><option value="ok">黒い縁取り</option><option value="glow">白い光彩</option><option value="shadow">黒縁+影</option></select></div>
+      <div><label for="tBg">背景</label><select id="tBg"><option value="none">なし(白)</option><option value="solid">単色</option><option value="grad">グラデーション</option><option value="stripe">グラデーション+斜線</option><option value="book">本の形の枠</option><option value="frame">角丸の枠線</option><option value="panel">角丸の地+散らし玉</option><option value="polka">水玉の列</option><option value="pattern">柄の枠+白い地</option><option value="pennant">矢印の帯</option><option value="bar">帯+内側の線</option><option value="diag">斜めの平行線</option></select></div>
+      <div><label for="tC1">背景の色1</label><input id="tC1" type="text" placeholder="例:淡青"></div>
+      <div><label for="tC2">背景の色2</label><input id="tC2" type="text" placeholder="例:藍"></div>
+      <div><label for="tImgOp">背景画像の濃さ %</label><input id="tImgOp" type="number" min="5" max="100" step="5" value="35"></div>
+    </div>
+    <div class="row">
+      <div><label for="tShShadow">形の影</label><select id="tShShadow"><option value="on">あり</option><option value="off">なし</option></select></div>
+      <div><label for="tRule">縦書きの列の線</label><select id="tRule"><option value="off">なし</option><option value="between">列の間</option><option value="small">小さい列の両側</option></select></div>
+    </div>
+    <div class="row" id="gridOpts">
+      <div><label for="tGc">マスの線の色</label><input id="tGc" type="text" placeholder="例:茶"></div>
+      <div><label for="tGw">線の太さ %</label><input id="tGw" type="number" min="20" max="400" step="10" value="100"></div>
+      <div><label for="tGx">線のはみ出し</label><select id="tGx"><option value="on">あり</option><option value="off">なし</option></select></div>
+      <div><label for="tGn">1行のマス数</label><input id="tGn" type="number" min="1" max="30" placeholder="自動"></div>
+      <div><label for="tGs">文字の大きさ(マスに対する%)</label><input id="tGs" type="number" min="30" max="110" step="5" value="72"></div>
+    </div>
+    <label for="gImg">「画像」にした部品のマスに入れる画像(マークなど)</label>
+    <input id="gImg" type="file" accept="image/png,image/jpeg,image/webp" style="font-size:14px">
+    <div class="chips"><button type="button" class="chip" id="gImgDel">マスの画像を外す</button></div>
+    <label for="tImg">背景画像(地図など・任意)</label>
+    <input id="tImg" type="file" accept="image/png,image/jpeg,image/webp" style="font-size:14px">
+    <div class="chips"><button type="button" class="chip" id="tImgDel">背景画像を外す</button></div>
+    <p class="hint" id="tInfo"></p>
+  </fieldset>
+  <fieldset id="stkBox">
+    <legend>積み上げ棒の設定</legend>
+    <div class="row">
+      <div><label for="stkW">棒の太さ %</label><input id="stkW" type="number" min="20" max="95" step="5" value="62"></div>
+      <div><label for="stkAxis">目盛りの数字</label><select id="stkAxis"><option value="off">表示しない</option><option value="on">表示する</option></select></div>
+      <div><label for="stkLink">同じ区分をつなぐ点線</label><select id="stkLink"><option value="on">あり</option><option value="off">なし</option></select></div>
+    </div>
+    <label for="stkTot">棒の上の合計</label>
+    <select id="stkTot"><option value="auto">自動で「計〇〇」を表示</option><option value="off">表示しない</option></select>
+    <label for="stkNote">棒の上の文字(自分で書く場合)</label>
+    <textarea id="stkNote" rows="3" style="min-height:72px" placeholder="例:27年,計83万トン|(うち政府63万トン)"></textarea>
+    <p class="hint">1行に「棒の名前,文字」。ここに書いた棒は自動の合計の代わりにこの文字を出します。| で改行。</p>
+    <div class="row2">
+      <div><label for="stkRef">基準線の値</label><input id="stkRef" type="number" step="any" placeholder="なし"></div>
+      <div><label for="stkRefT">基準線の文字(| で改行)</label><input id="stkRefT" type="text" placeholder="例:適正水準|100万トン程度"></div>
+    </div>
+    <p class="hint">区分の文字が空欄のときは「値+単位」を表示します。区分の中に収まらないほど小さい場合は、文字を省きます。</p>
   </fieldset>
   <fieldset id="labBox">
     <legend>項目ごとの文字サイズ(pt)</legend>
@@ -128,6 +206,23 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="rankLine">区切りの点線</label><select id="rankLine"><option value="on">あり</option><option value="off">なし</option></select></div>
     </div>
     <p class="hint" id="rankInfo"></p>
+    <div class="row">
+      <div><label for="rankLay">レイアウト</label><select id="rankLay"><option value="list">1列に並べる</option><option value="grid">上位を大きく+下位を2列</option></select></div>
+      <div><label for="rankTop">大きくする上位</label><input id="rankTop" type="number" min="0" max="10" value="3"></div>
+      <div><label for="rankBadge">順位の印</label><select id="rankBadge"><option value="box">四角</option><option value="crown">王冠(上位)</option></select></div>
+    </div>
+    <label for="rankFoot">合計などの注記(| で改行・数字は自動で大きく強調色)</label>
+    <input id="rankFoot" type="text" placeholder="例:その他合わせて|合計約3兆5000億円">
+    <label for="rkSel">行ごとのイラスト</label>
+    <div class="row2">
+      <div><select id="rkSel" aria-label="イラストを入れる行"></select></div>
+      <div><input id="rkFile" type="file" accept="image/png,image/jpeg,image/webp" style="font-size:14px" aria-label="イラスト画像"></div>
+    </div>
+    <div class="row2">
+      <div><label for="rkSz">イラストの大きさ %</label><input id="rkSz" type="number" min="30" max="150" step="5" value="100"></div>
+      <div><label>&nbsp;</label><button type="button" class="chip" id="rkDel" style="width:100%;min-height:44px">この行のイラストを外す</button></div>
+    </div>
+    <p class="hint">イラストは項目名と数値の間に入ります(2列の下位には入りません)。Geminiで作ったカットをPNGで保存して読み込んでください。</p>
   </fieldset>
   <fieldset id="emBox">
     <legend>強調する項目</legend>
@@ -221,6 +316,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="zL">目盛り・項目</label><input id="zL" type="number" min="4" max="40" step="0.5" placeholder="自動"></div>
       <div><label for="zC">吹き出し</label><input id="zC" type="number" min="4" max="40" step="0.5" placeholder="自動"></div>
       <div><label for="zS">出典</label><input id="zS" type="number" min="4" max="30" step="0.5" placeholder="自動"></div>
+      <div><label for="zUr">単位の大きさ(数値に対する%)</label><input id="zUr" type="number" min="20" max="150" step="5" value="100"></div>
       <div><label for="zU">単位(%・億円など)</label><input id="zU" type="number" min="3" max="40" step="0.5" placeholder="自動"></div>
       <div><label for="vAlign">数値のそろえ方</label><select id="vAlign"><option value="right">右端(単位の前)</option><option value="dec">小数点</option></select></div>
     </div>
@@ -362,7 +458,10 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 {
 const $=id=>document.getElementById(id);
 const KINDS={bar:'棒グラフ(縦)',hbar:'横棒グラフ',line:'折れ線グラフ',pie:'円グラフ',table:'表・比較表',rank:'ランキング',list:'箇条書きの囲み',title:'連載タイトルの書き文字(ロゴ)',flow:'図解・フロー図',cut:'カットイラスト',page:'特集面のレイアウトラフ'};
-const DATA_KINDS=['bar','hbar','line','pie','table','rank','list'];
+const DATA_KINDS=['bar','hbar','line','pie','table','rank','list','stack'];
+KINDS.stack='積み上げ棒グラフ(1本の棒に内訳を積む)';
+const STKN={黒:'#141414',紺:'#1f2a6e',青:'#3c66b0',水色:'#8db9e6',薄紫:'#9ba6d3',赤:'#a3172a',灰:'#8a8a8a',緑:'#3f8a4a',黄緑:'#9cc43a',橙:'#e08a2e',茶:'#7a4a2a',桃:'#d98ba0',黄:'#e8c33a'};
+const lum=c=>{let r,g,b;const m=String(c).match(/rgb\((\d+),(\d+),(\d+)\)/);if(m){r=+m[1];g=+m[2];b=+m[3]}else{const h=String(c).replace('#',''),x=h.length===3?h.replace(/./g,'$&$&'):h,n=parseInt(x,16);r=n>>16&255;g=n>>8&255;b=n&255}return (0.299*r+0.587*g+0.114*b)/255};
 const PAL={std:{m:'#24406b',s:'#dfe8f3',a:'#c8324b',d:'紺を主色、淡い水色を地色、強調に朱赤'},soft:{m:'#b8546a',s:'#fbefe9',a:'#e08a2e',d:'くすみローズを主色、ベージュを地色、強調にオレンジ'},calm:{m:'#3f8a4a',s:'#eef5e3',a:'#e0a526',d:'緑を主色、淡い黄緑を地色、強調に黄'},warm:{m:'#c0662a',s:'#fbf0e2',a:'#7a4a2a',d:'オレンジを主色、クリームを地色、強調に茶'},mono:{m:'#5a5a5a',s:'#e8e8e8',a:'#000',d:'墨1色(グレーの濃淡のみ)'}};
 const SIZES=[['1段幅・小',50,40],['2段幅',110,80],['2段幅・縦長',110,140],['3段幅',165,100],['タイトル横長',150,45],['タイトル縦長',35,75]];
 const SAMPLE={
@@ -371,7 +470,9 @@ const SAMPLE={
  line:{ttl:'リユース市場規模の推移',sub:'',data:'2012年,3.1\n15,3.15\n18,3.25\n21,3.4\n24,3.5\n30,4.6',unit:'兆円',src:'環境省の資料による',opt:{ax:'cut',ymin:'3',ymax:'5',ystep:'0.5',vals:'none',lstyle:'thick',arrowFrom:'4',callPt:'5',callTxt:'目標値\n4兆6000億円',callPos:'auto',callShape:'circle'}},
  pie:{ttl:'参加を続けるべきか',sub:'',data:'これまで以上に参加,32\n現状維持,48\n縮小・不要,12\nわからない,8',unit:'%',src:'意識調査(2025年)'},
  table:{ttl:'制度の比較',sub:'',data:'項目,A方式,B方式\n仕組み,実績を特定の製品へ集中,実績を製品全体へ配分\n証書,あり,なし\n主な利点,早期に市場へ供給,証書の管理が不要',unit:'',src:''},
- rank:{opt:{emph:'auto'},ttl:'品目別の市場規模',sub:'2024年度推計 上位5',data:'自動車,19213\nバイク,2959\nブランド品,2208\n衣類・服飾品,1099\n楽器類,1011',unit:'億円',src:'省庁の資料を基に作成'},
+ rank:{opt:{emph:'auto',rankLay:'grid',rankTop:'3',rankBadge:'crown',numFmt:'jp',comma:'off',zUr:'55',rankFoot:'その他合わせて|合計約3兆5000億円',w:'80',h:'115'},ttl:'品目別のリユース市場規模\n(2024年度推計結果 トップ10)',sub:'',data:'自動車,19213\nバイク、|原付バイク,2959\nブランド品,2208\nブランド品を除く|衣類・服飾品,1099\n楽器類,1011\nパソコン・|周辺機器,901\nテレビ、洗濯機、|冷蔵庫、エアコン,814\n書籍,787\n携帯電話・|スマートフォン,734\n玩具・模型,709',unit:'億円',src:'環境省の資料を基に作成'},
+ stack:{ttl:'備蓄米の在庫見通し',sub:'',data:'2026年,20年産|15万トン,15,水色\n2026年,21年産|12万トン,12,薄紫\n2026年,5万トン,5,紺\n27年,6万トン,6,薄紫\n27年,5万トン,5,紺\n27年,25年産|21万トン,21,赤\n27年,10万トン,10,赤,斜線\n27年,26年産|21万トン,21,水色\n27年,民間備蓄|20万トン|(実証),20,黒\n28年,25年産|21万トン,21,赤\n28年,10万トン,10,赤,斜線\n28年,21万トン,21,水色\n28年,27年産|29万トン,29,青\n28年,民間備蓄|20万トン,20,黒',unit:'万トン',src:'各年6月末。27年以降は農林水産省見通し',
+   opt:{stkNote:'27年,計83万トン|(うち政府63万トン)\n28年,計101万トン|(うち政府81万トン)',stkRef:'100',stkRefT:'適正水準|100万トン程度',ax:'zero',ymax:'',ystep:'20',grid:'band',w:'80',h:'120'}},
  list:{ttl:'女性の視点を生かした対応策',sub:'',data:'当事者同士が悩みを共有できる「サロン」の開設\n支援団体とのネットワークを生かした継続的な生活支援\n女性防災リーダーの育成促進\n子育て支援NPOなどによる避難所運営',unit:'',src:''},
  title:{ttl:'ゆる読書のすゝめ',sub:'忙しくてもやっぱり読みたい',data:'',unit:'',src:''},
  flow:{ttl:'相談から就労までの流れ',sub:'本人に合う仕事と支援を一緒につくる',data:'相談窓口で困り事を聞く\n支援計画を一緒に作成\n軽作業から試す\n役割を広げる\n一般就労・自立へ',unit:'',src:''},
@@ -379,11 +480,28 @@ const SAMPLE={
  page:{ttl:'難聴を正しく知ろう!',sub:'11月3日〜8日「啓発週間」に',data:'リード文:国内の難聴者は推計1300万人以上\n囲み1:主な難聴(加齢性・ヘッドホン・突発性)\n囲み2:主な影響\n帯見出し:早期発見・早期治療が重要\nグラフ:補聴器の所有率(国別)\n写真枠2点(実際の写真を後で配置)',unit:'',src:''}
 };
 const BRH='。項目の途中で改行したいときは | (縦棒)を入れます';
+const HINT0={stack:'1行に「棒の名前,区分の文字,値,色,模様」。区分は下から上へ積みます。色は 黒・紺・青・水色・薄紫・赤・灰・緑・黄緑・橙・茶・桃・黄 か #色コード(空欄で自動)。模様に「斜線」と書くと斜線になります'};
 const HINT={bar:'1行に「ラベル,数値」',hbar:'1行に「ラベル,数値」',line:'1行に「ラベル,数値」',pie:'1行に「項目,数値」(合計100が目安)',rank:'1行に「項目,数値」。上から1位',table:'1行目が見出し行。カンマ区切り',list:'1行に1項目',title:'',flow:'1行に1ステップ・要素',cut:'',page:'1行に1パーツ(囲み、グラフ、写真枠など)'};
 const F='Hiragino Sans,Hiragino Kaku Gothic ProN,Noto Sans JP,Yu Gothic,Meiryo,sans-serif';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0};
-const fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2});
+const fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2,useGrouping:$('comma').value!=='off'});
+// 数値+単位を「数字」と「単位」の部品に分ける(兆・億・万の区切りにも対応)
+function vtoks(v,unit){const b=(unit||'')[0];
+  if($('numFmt').value==='jp'&&(b==='億'||b==='万')&&Math.abs(v)>=1e4){const rest=unit.slice(1),lad=b==='億'?[['兆',1e4],['億',1]]:[['兆',1e8],['億',1e4],['万',1]];let r=v;const out=[];
+    lad.forEach(([nm,mu],ix)=>{const last=ix===lad.length-1;const q=last?r:Math.floor(r/mu+1e-9);if(!last)r=+(r-q*mu).toFixed(6);if(q>0||(last&&!out.length))out.push({t:fmt(q),n:1},{t:nm,n:0})});
+    out[out.length-1].t+=rest;return out}
+  return [{t:fmt(v),n:1},...(unit?[{t:unit,n:0}]:[])]}
+const jpOn=()=>$('numFmt').value==='jp'&&/^[億万]/.test($('unit').value.trim());
+const vt0=v=>vtoks(v,jpOn()?$('unit').value.trim()[0]:'');// 単位の頭(億・万)だけ付ける
+const jtxt=(v,un)=>vtoks(v,un).map(t=>t.t).join('');
+const tokW=(tk,vz,uz)=>tk.reduce((a,t)=>a+em(t.t)*(t.n?vz:uz),0);
+const TOKS=(x,y,tk,vz,uz,o)=>T(x,y,tk.map(t=>`<tspan font-size="${t.n?vz:uz}">${esc(t.t)}</tspan>`).join(''),vz,{...o,raw:1});
+// 合計などの注記:数字と単位を大きく強調色に
+function footRuns(line){const U=/[兆億万千百円%％トン人件台倍]/,runs=[];let i=0,cs=[...line];while(i<cs.length){const c=cs[i],isD=/[0-9.,]/.test(c),isPre=c==='約'&&/[0-9]/.test(cs[i+1]||'');
+    if(isD||isPre){let j=i,txt='';while(j<cs.length&&(/[0-9.,]/.test(cs[j])||U.test(cs[j])||(j===i&&isPre))){txt+=cs[j];j++}
+      [...txt].forEach(ch=>{const k=/[0-9.,]/.test(ch)?'d':'u';if(runs.length&&runs[runs.length-1].k===k)runs[runs.length-1].t+=ch;else runs.push({k,t:ch})});i=j}
+    else{if(runs.length&&runs[runs.length-1].k==='n')runs[runs.length-1].t+=c;else runs.push({k:'n',t:c});i++}}return runs}
 const niceStep=r=>{if(!(r>0))return 1;const p=10**Math.floor(Math.log10(r)),m=r/p;return p*(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)};
 function yscale(vals,k){
   const dmin=Math.min(...vals),dmax=Math.max(...vals),mode=$('ax').value,im=$('ymin').value.trim(),iM=$('ymax').value.trim(),is=$('ystep').value.trim();
@@ -402,13 +520,13 @@ function yscale(vals,k){
   return {lo,hi,step,dec,ticks,cut:lo>0&&dmin>=0};
 }
 function zig(xa,xb,y,a,col){let p='',n=Math.max(2,Math.round((xb-xa)/(a*2.4)));for(let i=0;i<=n;i++)p+=`${xa+(xb-xa)*i/n},${y+(i%2?-a:a)} `;return `<polyline points="${p}" fill="none" stroke="${col}" stroke-width="2.5"/>`}
-function axisY(sc,x0,xr,y0,y1,fs,full){
+function axisY(sc,x0,xr,y0,y1,fs,full,noLab){
   const sy=v=>y0-(y0-y1)*(Math.max(sc.lo,Math.min(sc.hi,v))-sc.lo)/(sc.hi-sc.lo),gm=$('grid').value;let g='';
   sc.ticks.forEach((t,i)=>{const y=sy(t);
     if(gm==='band'&&i%2===1&&i<sc.ticks.length-1)g+=`<rect x="${x0}" y="${sy(sc.ticks[i+1])}" width="${xr-x0}" height="${y-sy(sc.ticks[i+1])}" fill="#ececec"/>`;
     if(gm==='dot'&&i>0)g+=`<line x1="${x0}" x2="${xr}" y1="${y}" y2="${y}" stroke="#bbb" stroke-dasharray="4 6" stroke-width="1.5"/>`;
-    g+=`<line x1="${x0-fs*0.3}" x2="${x0}" y1="${y}" y2="${y}" stroke="#1a1d22" stroke-width="2"/>`+T(x0-fs*0.45,y+fs*0.3,t.toFixed(sc.dec),fs*0.8*Z.l,{a:'end',w:400})});
-  g+=`<line x1="${x0}" x2="${x0}" y1="${y1-fs*0.2}" y2="${y0}" stroke="#1a1d22" stroke-width="2"/><!--plot-->`;
+    if(!noLab)g+=`<line x1="${x0-fs*0.3}" x2="${x0}" y1="${y}" y2="${y}" stroke="#1a1d22" stroke-width="2"/>`+T(x0-fs*0.45,y+fs*0.3,(jpOn()&&Math.abs(t)>=1e4?jtxt(t,$('unit').value.trim()[0]):t.toFixed(sc.dec)),fs*0.8*Z.l,{a:'end',w:400})});
+  g+=(noLab?'':`<line x1="${x0}" x2="${x0}" y1="${y1-fs*0.2}" y2="${y0}" stroke="#1a1d22" stroke-width="2"/>`)+'<!--plot-->';
   return {g,sy,brk:()=>{if(!(sc.cut&&$('brk').checked))return '';const yb=y0-Math.min(fs*0.7,(y0-sy(sc.ticks[1]??sc.hi))*0.45),a=fs*0.16,xa=full?x0-fs*0.4:x0-fs*0.4,xb=full?xr:x0+fs*0.4;
     return `<rect x="${xa}" y="${yb-a*2.2}" width="${xb-xa}" height="${a*4.4}" fill="#fff"/>`+zig(xa,xb,yb-a*1.1,a,'#1a1d22')+zig(xa,xb,yb+a*1.1,a,'#1a1d22')}};
 }
@@ -419,11 +537,120 @@ let GEO={W:1000,u:9},cutImg=null,CUTGEO={w:20};
 const labMap=()=>{try{return JSON.parse($('labSz').value)||{}}catch(e){return {}}};
 const vOff=()=>{try{return JSON.parse($('valOff').value)||{}}catch(e){return {}}};
 const vShow=(i,n)=>{const vm=$('vals').value;return vm==='all'||(vm==='ends'&&(i===0||i===n-1))||(vm==='last'&&i===n-1)};
-const UZ=vz=>Z.uAbs>0?Z.uAbs:vz;
+const vcolR=(i,E,isAuto,P)=>(isAuto?i===0:E.on)?P.a:'#1a1d22';
+const UZ=vz=>Z.uAbs>0?Z.uAbs:vz*Math.max(0.2,Math.min(1.5,(num($('zUr').value)||100)/100));
 const splitNum=v=>{const s=fmt(v),i=s.indexOf('.');return i<0?[s,'']:[s.slice(0,i),s.slice(i)]};
 const fracEm=f=>f&&$('vAlign').value==='dec'?0.27+0.56*(f.length-1):0;
 // 小数点の位置でそろえ、単位は同じ位置から始める
 function VAL(xd,y,v,unit,vz,uz,o,uX){const [a,b]=splitNum(v),dec=$('vAlign').value==='dec';let r=T(xd,y,dec?a:a+b,vz,{...o,a:'end'});if(b&&dec)r+=T(xd,y,b,vz,{...o,a:'start'});if(unit)r+=T(uX,y,unit,uz,{...o,a:'start'});return r}
+let rankImgs={},tImg=null;
+const TCOL={...STKN,白:'#ffffff',墨:'#1a1d22',藍:'#22365f',青緑:'#3a9188',深緑:'#245c3a',金:'#c9a227',茶:'#6b5a48',ベージュ:'#efe6d2',淡青:'#dbe8f3',淡緑:'#e4f0d8',淡黄:'#f6f1c9',淡桃:'#f8e3e6'};
+const colorOf=(v,fb)=>{v=String(v||'').trim();if(TCOL[v])return TCOL[v];if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v))return v;return fb};
+const TF={g:'Hiragino Sans,Hiragino Kaku Gothic ProN,Noto Sans JP,Yu Gothic,Meiryo,sans-serif',m:'Hiragino Mincho ProN,Yu Mincho,Noto Serif JP,MS Mincho,serif',r:'Hiragino Maru Gothic ProN,Zen Maru Gothic,Arial Rounded MT Bold,Hiragino Sans,sans-serif'};
+const tParts=()=>{try{const a=JSON.parse($('tParts').value);return Array.isArray(a)?a:[]}catch(e){return []}};
+const VROT=/[ー－—―〜~…‥\-]/,VMAP={'「':'﹁','」':'﹂','『':'﹃','』':'﹄','（':'︵','）':'︶','(':'︵',')':'︶','【':'︻','】':'︼'},VPUN=/[、。，．]/;
+const cw=c=>/[\x20-\x7e]/.test(c)?(/[0-9]/.test(c)?0.6:c===' '?0.3:0.6):1;
+let gridImg=null;
+function gridSvg(W,H,u,parts){
+  const vert=$('tDir').value==='gridv',fam=TF[$('tFont').value]||TF.g,wt=$('tWt').value,nMax=Math.round(num($('tGn').value))||0,fx=$('tFx').value;
+  const rows=[[]];parts.forEach(p=>{const chars=p.img?['\u0000']:[...String(p.t)];chars.forEach(ch=>{if(nMax&&rows[rows.length-1].length>=nMax)rows.push([]);rows[rows.length-1].push({ch,p})});if(p.br)rows.push([])});
+  while(rows.length>1&&!rows[rows.length-1].length)rows.pop();
+  const nR=rows.length,nC=Math.max(1,...rows.map(r=>r.length)),ext=$('tGx').value!=='off'?0.55:0;
+  const across=vert?nR:nC,down=vert?nC:nR,pad=Math.min(W,H)*0.05;
+  const cell=Math.min((W-2*pad)/(across+(vert?ext*2:0)),(H-2*pad)/(down+(vert?0:ext*2)));
+  const gw=across*cell,gh=down*cell,ox=(W-gw)/2,oy=(H-gh)/2,lc=colorOf($('tGc').value,'#6b4a2a'),lw=Math.max(2,cell*0.035*((num($('tGw').value)||100)/100)),tz=cell*((num($('tGs').value)||72)/100);
+  TINFO={sc:tz/100,bw:0,bh:0,parts};
+  let o='',fills='',txts='';
+  rows.forEach((r,ri)=>r.forEach((it,ci)=>{const cx=vert?ox+(across-1-ri)*cell:ox+ci*cell,cy=vert?oy+ci*cell:oy+ri*cell,p=it.p;
+    const fill=p.f?colorOf(p.f,''):'';if(fill)fills+=`<rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" fill="${fill}"/>`;
+    if(p.img){fills+=gridImg?`<image href="${gridImg.src}" x="${cx+cell*0.1}" y="${cy+cell*0.1}" width="${cell*0.8}" height="${cell*0.8}" preserveAspectRatio="xMidYMid meet"/>`:`<rect x="${cx+cell*0.2}" y="${cy+cell*0.2}" width="${cell*0.6}" height="${cell*0.6}" fill="none" stroke="#bbb" stroke-dasharray="6 6" stroke-width="2"/>`+T(cx+cell/2,cy+cell/2+cell*0.06,'画像',cell*0.16,{a:'middle',f:'#999',w:400});return}
+    const sz=tz*((num(p.s)||100)/100),col=colorOf(p.c,fill&&lum(fill)<0.5?'#ffffff':'#1a1d22');let ch=it.ch,rot=0;if(vert){ch=VMAP[ch]||ch;if(VROT.test(it.ch))rot=90}
+    const ex=fx==='ow'?` stroke="#fff" stroke-width="${sz*0.12}" stroke-linejoin="round" paint-order="stroke"`:fx==='ok'||fx==='shadow'?` stroke="#14210f" stroke-width="${sz*0.1}" stroke-linejoin="round" paint-order="stroke"`:'';
+    txts+=`<text x="${cx+cell/2}" y="${cy+cell/2+sz*0.36}" font-size="${sz}" font-weight="${wt}" font-family="${fam}" text-anchor="middle" fill="${col}"${rot?` transform="rotate(90 ${cx+cell/2} ${cy+cell/2})"`:''}${ex}>${esc(ch)}</text>`}));
+  let ln='';const eX=vert?ext*cell:0,eY=vert?0:ext*cell;
+  for(let i=0;i<=across;i++){const x=ox+i*cell;ln+=`<line x1="${x}" x2="${x}" y1="${oy-eY}" y2="${oy+gh+eY}" stroke="${lc}" stroke-width="${lw}"/>`}
+  for(let j=0;j<=down;j++){const y=oy+j*cell;ln+=`<line x1="${ox-eX}" x2="${ox+gw+eX}" y1="${y}" y2="${y}" stroke="${lc}" stroke-width="${lw}"/>`}
+  return fills+ln+txts}
+function titleSvg(W,H,u,ttl,sub){
+  let parts=tParts().filter(p=>p&&(String(p.t||'').length||p.img));
+  if(!parts.length){const sl=sub?sub.split('\n').filter(x=>x.trim()):[],tl=(ttl||'タイトル').split('\n').filter(x=>x.trim());parts=[...sl.map(t=>({t,s:40,c:'',h:0,br:1})),...tl.map((t,i)=>({t,s:100,c:'',h:0,br:i<tl.length-1?1:0}))]}
+  if(/^grid/.test($('tDir').value)){const c1=colorOf($('tC1').value,'#dbe8f3'),c2=colorOf($('tC2').value,'#22365f'),bg=$('tBg').value;let o=`<defs><linearGradient id="tgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
+    if(bg==='solid')o+=`<rect width="${W}" height="${H}" fill="${c1}"/>`;if(bg==='grad'||bg==='stripe')o+=`<rect width="${W}" height="${H}" fill="url(#tgr)"/>`;
+    if(tImg)o+=`<image href="${tImg.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity="${Math.max(0.05,Math.min(1,(num($('tImgOp').value)||35)/100))}"/>`;
+    return o+gridSvg(W,H,u,parts)}
+  const vert=$('tDir').value==='v',fam=TF[$('tFont').value]||TF.g,wt=$('tWt').value,ls=(num($('tLs').value)||0)/100,lg=$('tLg').value===''?0.15:num($('tLg').value)/100,al=$('tAlign').value,fx=$('tFx').value;
+  const SH=p=>p.sh&&p.sh!=='none',SZ=p=>num(p.s)||100,chars=p=>p.img?['']:[...String(p.t)];
+  const adv=(p,c)=>{const z=SZ(p);if(p.img)return z*(p.iw&&p.ih&&!vert?Math.min(2.5,p.iw/p.ih):p.iw&&p.ih&&vert?Math.min(1,p.ih/p.iw)*1:1);return SH(p)?z*1.26:(vert?z:cw(c)*z)};
+  const thick=p=>{const z=SZ(p);return p.img?z:SH(p)?z*1.26:z};
+  const lines=[[]];parts.forEach(p=>{lines[lines.length-1].push(p);if(p.br)lines.push([])});if(!lines[lines.length-1].length)lines.pop();
+  const G=[],COLS=[];let bw=0,bh=0;
+  if(!vert){const LM=lines.map(ln=>{const mx=Math.max(...ln.map(thick));let w=0;ln.forEach(p=>chars(p).forEach(c=>{w+=adv(p,c)+SZ(p)*ls}));return {mx,w:w-(ln.length?ls*SZ(ln[ln.length-1]):0)}});
+    bw=Math.max(...LM.map(m=>m.w));let y=0;
+    lines.forEach((ln,li)=>{const m=LM[li];let x=al==='c'?(bw-m.w)/2:al==='e'?bw-m.w:0;
+      ln.forEach(p=>chars(p).forEach(c=>{const a=adv(p,c);G.push({cx:x+a/2,cy:y+m.mx/2,s:SZ(p),c,p,aw:a});x+=a+SZ(p)*ls}));
+      y+=m.mx*(li<lines.length-1?1+lg:1)});bh=y}
+  else{const CM=lines.map(ln=>{let wmax=0,h=0;ln.forEach(p=>{const z=SZ(p);if(p.h){const tw=[...String(p.t)].reduce((a,c)=>a+cw(c),0)*z;wmax=Math.max(wmax,tw);h+=z*(1.05+ls)}else{wmax=Math.max(wmax,thick(p));chars(p).forEach(c=>{h+=adv(p,c)+z*ls})}});return {w:wmax,h:h-(ln.length?ls*SZ(ln[ln.length-1]):0),mz:Math.max(...ln.map(SZ))}});
+    bh=Math.max(...CM.map(m=>m.h));bw=CM.reduce((a,m)=>a+m.w,0)+CM.slice(1).reduce((a,m)=>a+m.w*lg,0);
+    let xr=bw;lines.forEach((ln,ci)=>{const m=CM[ci],cx=xr-m.w/2;COLS.push({x0:xr-m.w,x1:xr,mz:m.mz,h:m.h});let y=al==='c'?(bh-m.h)/2:al==='e'?bh-m.h:0;
+      ln.forEach(p=>{const z=SZ(p);if(p.h){G.push({cx,cy:y+z*0.525,s:z,c:String(p.t),p,run:1});y+=z*(1.05+ls)}
+        else chars(p).forEach(c=>{const a=adv(p,c);G.push({cx,cy:y+a/2,s:z,c:VMAP[c]||c,p,crot:VROT.test(c)?90:0,pun:VPUN.test(c),aw:a});y+=a+z*ls})});
+      xr-=m.w+(ci<lines.length-1?CM[ci+1].w*lg:0)})}
+  // ずらし・形を含めた外形で枠に合わせる
+  {let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;G.forEach(gl=>{const p=gl.p,hw=SH(p)?gl.s*0.63:(gl.aw?gl.aw/2:gl.s*0.5),hh=SH(p)?gl.s*0.63:gl.s*0.5,X=gl.cx+(num(p.dx)||0)/100*gl.s,Y=gl.cy+(num(p.dy)||0)/100*gl.s;x0=Math.min(x0,X-hw);x1=Math.max(x1,X+hw);y0=Math.min(y0,Y-hh);y1=Math.max(y1,Y+hh)});
+    if(isFinite(x0)){const sx=Math.min(0,x0),sy=Math.min(0,y0);if(sx<0||sy<0){G.forEach(gl=>{gl.cx-=sx;gl.cy-=sy});COLS.forEach(c=>{c.x0-=sx;c.x1-=sx})}bw=Math.max(bw-sx,x1-sx);bh=Math.max(bh-sy,y1-sy)}}
+  const bg=$('tBg').value,mn=Math.min(W,H);let px=mn*0.07,pyT=mn*0.07,pyB=mn*0.07;
+  if(bg==='pattern'){px=Math.max(px,W*0.17);pyT=pyB=Math.max(pyT,H*0.1)}if(bg==='pennant'){if(H>=W){pyB=H*0.15;px=W*0.2}else{px=W*0.08;pyT=pyB=H*0.15}}if(bg==='bar'){px=Math.max(px,W*0.14);pyT=pyB=Math.max(pyT,H*0.05)}if(bg==='panel'){px=Math.max(px,W*0.06);pyT=pyB=Math.max(pyT,H*0.1)}
+  const fit=$('tFit').value!=='off',sc=fit?Math.min((W-2*px)/Math.max(1,bw),(H-pyT-pyB)/Math.max(1,bh)):0.3528*u,ox=px+((W-2*px)-bw*sc)/2,oy=pyT+((H-pyT-pyB)-bh*sc)/2;
+  TINFO={sc,bw,bh,parts};
+  const c1=colorOf($('tC1').value,'#dbe8f3'),c2=colorOf($('tC2').value,'#22365f');let o='<defs>';
+  o+=`<linearGradient id="tgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><filter id="tglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${Math.max(2,sc*6)}"/></filter>`;
+  const pz=mn*0.075;o+=`<pattern id="tpat" patternUnits="userSpaceOnUse" width="${pz}" height="${pz}"><rect width="${pz}" height="${pz}" fill="${c2}"/><path d="M${pz/2},${pz*0.12} L${pz*0.62},${pz/2} L${pz/2},${pz*0.88} L${pz*0.38},${pz/2}Z M${pz*0.12},${pz/2} L${pz/2},${pz*0.38} L${pz*0.88},${pz/2} L${pz/2},${pz*0.62}Z" fill="#fff" opacity=".85"/><circle cx="0" cy="0" r="${pz*0.08}" fill="#fff"/><circle cx="${pz}" cy="${pz}" r="${pz*0.08}" fill="#fff"/></pattern></defs>`;
+  let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  if(bg==='solid')o+=`<rect width="${W}" height="${H}" fill="${c1}"/>`;
+  if(bg==='grad'||bg==='stripe')o+=`<rect width="${W}" height="${H}" fill="url(#tgr)"/>`;
+  if(bg==='panel'){o+=`<rect x="${W*0.015}" y="${H*0.04}" width="${W*0.97}" height="${H*0.92}" rx="${mn*0.12}" fill="${c1}"/>`;const pal=[c2,'#e08a2e','#8a4f7d','#6ab0a8',tint(c2,0.35),'#d9707a'];
+    for(let i=0;i<70;i++)o+=`<circle cx="${W*0.03+rnd()*W*0.94}" cy="${H*0.06+rnd()*H*0.88}" r="${mn*0.006}" fill="#fff" opacity=".8"/>`;
+    for(let i=0;i<9;i++)o+=`<circle cx="${W*0.04+rnd()*W*0.92}" cy="${H*0.08+rnd()*H*0.84}" r="${mn*(0.022+rnd()*0.02)}" fill="${pal[i%pal.length]}" opacity=".9"/>`}
+  if(bg==='polka'){o+=`<rect width="${W}" height="${H}" fill="${c1}"/>`;const pal=['#e0a0a8','#a8c6e8','#b9a3d6','#e8d36a','#9cc4a0','#e8a66a','#c9c9de'],step=mn*0.11,r=mn*0.03;
+    for(let k2=0;k2<(H>=W?Math.ceil(H/step)+1:Math.ceil(W/step)+1);k2++){[0.1,0.9].forEach((f,j)=>{const off=j?step/2:0;const pt=H>=W?[W*f,k2*step+off]:[k2*step+off,H*f];o+=`<circle cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${pal[(k2*3+j*5)%pal.length]}"/>`})}}
+  if(bg==='pattern')o+=`<rect width="${W}" height="${H}" fill="url(#tpat)"/><rect x="${W*0.1}" y="${H*0.05}" width="${W*0.8}" height="${H*0.9}" rx="${mn*0.06}" fill="#fff"/>`;
+  if(bg==='pennant'){if(H>=W){const x0=W*0.08,x1=W*0.92,yb=H*0.9,r=W*0.1;o+=`<path d="M${x0},${r} Q${x0},0 ${x0+r},0 L${x1-r},0 Q${x1},0 ${x1},${r} L${x1},${yb} L${W/2},${H*0.99} L${x0},${yb}Z" fill="${c1}"/><line x1="${W*0.2}" x2="${W*0.2}" y1="${H*0.02}" y2="${yb}" stroke="#fff" stroke-opacity=".6" stroke-width="${W*0.012}"/><line x1="${W*0.8}" x2="${W*0.8}" y1="${H*0.02}" y2="${yb}" stroke="#fff" stroke-opacity=".6" stroke-width="${W*0.012}"/>`}
+    else{const y0=H*0.08,y1=H*0.92,xr=W*0.92;o+=`<path d="M0,${y0} L${xr},${y0} L${W*0.99},${H/2} L${xr},${y1} L0,${y1}Z" fill="${c1}"/>`}}
+  if(bg==='bar'){const lw2=Math.max(2,mn*0.012);o+=`<rect x="${W*0.03}" y="${H*0.01}" width="${W*0.94}" height="${H*0.98}" rx="${mn*0.1}" fill="${c1}"/>`+(H>=W?`<line x1="${W*0.11}" x2="${W*0.11}" y1="${H*0.01}" y2="${H*0.99}" stroke="${shade(c1,0.35)}" stroke-width="${lw2}"/><line x1="${W*0.89}" x2="${W*0.89}" y1="${H*0.01}" y2="${H*0.99}" stroke="${shade(c1,0.35)}" stroke-width="${lw2}"/>`:`<line y1="${H*0.11}" y2="${H*0.11}" x1="${W*0.03}" x2="${W*0.97}" stroke="${shade(c1,0.35)}" stroke-width="${lw2}"/><line y1="${H*0.89}" y2="${H*0.89}" x1="${W*0.03}" x2="${W*0.97}" stroke="${shade(c1,0.35)}" stroke-width="${lw2}"/>`)}
+  if(bg==='diag'){for(let i=0;i<7;i++){const x=W*0.32+i*mn*0.03;o+=`<line x1="${x}" y1="${H*0.95}" x2="${x+W*0.42}" y2="${H*0.04}" stroke="${c2}" stroke-width="${Math.max(2,mn*0.008)}"/>`}}
+  if(tImg)o+=`<image href="${tImg.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity="${Math.max(0.05,Math.min(1,(num($('tImgOp').value)||35)/100))}"/>`;
+  if(bg==='stripe'){let st='';for(let i=0;i<14;i++){const x=W*0.45+i*W*0.05;st+=`<line x1="${x}" y1="${H}" x2="${x+H*0.9}" y2="0" stroke="#fff" stroke-opacity="${0.08+0.05*(i%3)}" stroke-width="${W*0.012}"/>`}o+=st}
+  if(bg==='book'){const m=W*0.06,t=H*0.1,b=H*0.94,lw=Math.max(3,W*0.008);o+=`<path d="M${m},${H*0.6} Q${W*0.3},${H*0.52} ${W/2},${H*0.6} Q${W*0.7},${H*0.52} ${W-m},${H*0.6} L${W-m},${b} L${m},${b}Z" fill="${c2}"/>`
+    +`<path d="M${m},${b} L${m},${t+H*0.02} Q${W*0.28},${t-H*0.05} ${W/2-W*0.02},${t+H*0.03} L${W/2},${t+H*0.06} L${W/2+W*0.02},${t+H*0.03} Q${W*0.72},${t-H*0.05} ${W-m},${t+H*0.02} L${W-m},${b}" fill="none" stroke="${c1}" stroke-width="${lw}" stroke-linejoin="round"/>`
+    +`<line x1="${m*0.55}" y1="${t+H*0.08}" x2="${m*0.55}" y2="${b}" stroke="${c1}" stroke-opacity=".5" stroke-width="${lw}"/><line x1="${W-m*0.55}" y1="${t+H*0.08}" x2="${W-m*0.55}" y2="${b}" stroke="${c1}" stroke-opacity=".5" stroke-width="${lw}"/>`}
+  if(bg==='frame')o+=`<rect x="${W*0.02}" y="${H*0.02}" width="${W*0.96}" height="${H*0.96}" rx="${mn*0.06}" fill="none" stroke="${c1}" stroke-width="${Math.max(3,mn*0.015)}"/>`;
+  // 縦書きの列の線
+  const rule=$('tRule').value;if(vert&&rule!=='off'&&COLS.length){const mzMax=Math.max(...COLS.map(c=>c.mz)),lw3=Math.max(2,sc*1.6),Y0=oy-sc*6,Y1=oy+bh*sc+sc*6;
+    if(rule==='between')for(let i=0;i<COLS.length-1;i++){const x=ox+((COLS[i].x0+COLS[i+1].x1)/2)*sc;o+=`<line x1="${x}" x2="${x}" y1="${Y0}" y2="${Y1}" stroke="#1a1d22" stroke-width="${lw3}"/>`}
+    else COLS.forEach((c,i)=>{if(c.mz>=mzMax*0.8)return;const gapR=i>0?(COLS[i-1].x0-c.x1)/2:c.w*0.15,gapL=i<COLS.length-1?(c.x0-COLS[i+1].x1)/2:c.w*0.15;const yA=oy+((bh-c.h)*(al==='c'?0.5:al==='e'?1:0))*sc-sc*6,yB=yA+c.h*sc+sc*12;
+      [c.x1+Math.max(gapR,4),c.x0-Math.max(gapL,4)].forEach(xx=>{o+=`<line x1="${ox+xx*sc}" x2="${ox+xx*sc}" y1="${yA}" y2="${yB}" stroke="#1a1d22" stroke-width="${lw3}"/>`})})}
+  const shOn=$('tShShadow').value!=='off';
+  const shape=(p,cx,cy,D,col,shadow)=>{const sh=p.sh;if(sh==='circle')return `<circle cx="${cx}" cy="${cy}" r="${D/2}" fill="${col}"/>`;
+    if(sh==='square'||sh==='rounded')return `<rect x="${cx-D/2}" y="${cy-D/2}" width="${D}" height="${D}" rx="${sh==='rounded'?D*0.16:D*0.02}" fill="${col}"/>`;
+    if(sh==='outline')return shadow?'':`<rect x="${cx-D/2}" y="${cy-D/2}" width="${D}" height="${D}" fill="#fff" stroke="${col}" stroke-width="${D*0.035}"/>`;
+    if(sh==='cube'){if(shadow)return '';const w=D*0.88,d=D*0.17,x=cx-w/2-d/2,y=cy-w/2+d/2;return `<polygon points="${x},${y} ${x+d},${y-d} ${x+w+d},${y-d} ${x+w},${y}" fill="${tint(col,0.35)}"/><polygon points="${x+w},${y} ${x+w+d},${y-d} ${x+w+d},${y+w-d} ${x+w},${y+w}" fill="${shade(col,0.22)}"/><rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${col}"/><rect x="${x+w*0.09}" y="${y+w*0.09}" width="${w*0.82}" height="${w*0.82}" fill="${tint(col,0.12)}"/>`}
+    return ''};
+  const outEx=(z)=>fx==='ow'?` stroke="#fff" stroke-width="${z*0.14}" stroke-linejoin="round" paint-order="stroke"`:fx==='ok'||fx==='shadow'?` stroke="#14210f" stroke-width="${z*0.12}" stroke-linejoin="round" paint-order="stroke"`:'';
+  let lyG='',lyS='',body='';
+  G.forEach(gl=>{const p=gl.p,z=gl.s*sc,dx=(num(p.dx)||0)/100*z,dy=(num(p.dy)||0)/100*z;let cx=ox+gl.cx*sc+dx,cy=oy+gl.cy*sc+dy;const rot=num(p.rot)||0,tr=rot?` transform="rotate(${rot} ${cx} ${cy})"`:'';
+    const sf=colorOf(p.sf,SH(p)?colorOf($('tC2').value,'#22365f'):''),D=z*(p.sh==='cube'?1.2:1.18);
+    let shp='';if(SH(p)){if(shOn)shp+=`<g opacity=".3" transform="translate(${z*0.07} ${z*0.09})">${shape(p,cx,cy,D,'#000',1)}</g>`;shp+=shape(p,cx,cy,D,sf,0)}
+    if(p.img){const r=p.iw&&p.ih?p.iw/p.ih:1,iw=gl.aw?gl.aw*sc:z,ih=Math.min(z*1.0,iw/r),iw2=ih*r;body+=`<g${tr}>`+shp+(p.src?`<image href="${p.src}" x="${cx-iw2/2}" y="${cy-ih/2}" width="${iw2}" height="${ih}" preserveAspectRatio="xMidYMid meet"/>`:`<rect x="${cx-z*0.4}" y="${cy-z*0.4}" width="${z*0.8}" height="${z*0.8}" fill="none" stroke="#bbb" stroke-dasharray="6 6" stroke-width="2"/>`+T(cx,cy+z*0.06,'画像',z*0.18,{a:'middle',f:'#999',w:400}))+'</g>';return}
+    let tx=cx,ty=cy;if(gl.pun){tx+=z*0.3;ty-=z*0.3}
+    const col=colorOf(p.c,SH(p)&&p.sh!=='outline'&&lum(sf)<0.64?'#ffffff':'#1a1d22'),crot=gl.crot?` transform="rotate(90 ${tx} ${ty})"`:'',zz=SH(p)&&p.sh!=='outline'?z*0.82:p.sh==='outline'?z*0.86:z;
+    const tEl=(extra,fill)=>`<text x="${tx}" y="${ty+zz*0.36}" font-size="${zz}" font-weight="${wt}" font-family="${fam}" text-anchor="middle" fill="${fill||col}"${crot}${extra||''}>${esc(gl.c)}</text>`;
+    if(fx==='glow')lyG+=`<g${tr}>${tEl(` stroke="#fff" stroke-width="${zz*0.22}" stroke-linejoin="round"`,'#fff')}</g>`;
+    if(fx==='shadow')lyS+=`<g${tr}><g transform="translate(${zz*0.05} ${zz*0.06})">${tEl(` stroke="#000" stroke-width="${zz*0.16}" stroke-linejoin="round"`,'#000')}</g></g>`;
+    body+=`<g${tr}>`+shp+tEl(outEx(zz))+'</g>'});
+  if(lyG)o+=`<g filter="url(#tglow)" opacity=".95">${lyG}</g>`;if(lyS)o+=`<g opacity=".55">${lyS}</g>`;
+  o+=body;
+  return o}
+let TINFO=null;
 let FORCE=null,RANKGEO={gap:0,h:0};
 let Z={t:1,v:1,l:1,c:1,s:1,pt:9};
 const T=(x,y,s,sz,o={})=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="${o.w||700}" fill="${o.f||'#1a1d22'}" text-anchor="${o.a||'start'}" font-family="${F}" style="font-variant-numeric:tabular-nums"${o.extra||''}>${o.raw?s:esc(s)}</text>`;
@@ -432,6 +659,7 @@ const plain=s=>String(s).replace(/[|｜]/g,' ').replace(/\n/g,' ');
 const em=s=>[...String(s)].reduce((a,c)=>a+(c==='%'?0.92:/[.,:;]/.test(c)?0.3:/[\x20-\x7e]/.test(c)?0.6:1),0);
 function wrapEm(s,maxEm){const out=[];for(const part of BR(s)){let line='',w=0;for(const c of part){const cw=/[\x20-\x7e]/.test(c)?0.6:1;if(w+cw>maxEm&&line){out.push(line);line='';w=0}line+=c;w+=cw}out.push(line)}return out.length?out:['']}
 function TL(x,y,lines,sz,o={},lh=1.2){const n=lines.length,y0=o.va==='mid'?y-(n-1)*sz*lh/2+sz*0.36:y;return lines.map((t,i)=>T(x,y0+i*sz*lh,t,sz,o)).join('')}
+const shade=(hex,t)=>{const h=String(hex).replace('#',''),n=parseInt(h.length===3?h.replace(/./g,'$&$&'):h,16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v*(1-t));return isNaN(n)?hex:`rgb(${m(r)},${m(g)},${m(b)})`};
 const tint=(hex,t)=>{const h=hex.replace('#',''),n=parseInt(h.length===3?h.replace(/./g,'$&$&'):h,16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*t);return `rgb(${m(r)},${m(g)},${m(b)})`};
 function emInfo(i,n,P,autoFn){const e=$('emph').value,st0=$('emStyle').value,st=P===PAL.mono&&st0==='accent'?'both':st0;
   if(e==='auto')return {on:autoFn(i),col:null,bold:false};if(e==='none'||e==='')return {on:false,col:null,bold:false};
@@ -467,14 +695,14 @@ function svg(){
     d.forEach(([l,v],i)=>{const top=A.sy(v),bh=y0-top,x=ax0+bw*i+bw*0.18,E=emInfo(i,d.length,P,j=>j===d.length-1),c=E.col||(E.on?P.a:P.m);
       g+=`<rect x="${x}" y="${top}" width="${bw*0.64}" height="${bh}" fill="${c}" rx="3"/>`+(vShow(i,d.length)?(()=>{const o=vOff()[i]||[0,0],vp=$('valPos').value,vz=fs*1.0*Z.v,inn=vp==='in'&&bh>vz*1.6,cxv=x+bw*0.32;
         let xx=cxv,yy=top-fs*0.35,an='middle';if(inn)yy=top+vz*1.15;else if(vp==='l'){xx=x-fs*0.15;yy=top+vz*0.9;an='end'}else if(vp==='r'){xx=x+bw*0.64+fs*0.15;yy=top+vz*0.9;an='start'}else if(vp==='b'&&bh>vz*1.6)yy=y0-fs*0.4;
-        const fx=xx+o[0]*u,fy=yy+o[1]*u,insideBar=fy-vz*0.75>=top&&fy<=y0&&Math.abs(fx-cxv)<=bw*0.32;const fill=(inn||(vp==='b'&&bh>vz*1.6))&&insideBar?'#fff':c;return T(fx,fy,fmt(v),vz,{a:an,f:fill,w:900,extra:` data-val="${i}"`})})():'')+TL(x+bw*0.32,y0+lzs[i]*1.1+lz*0.15,xl[i],lzs[i],{a:'middle',w:E.bold?900:700},1.2)});
+        const fx=xx+o[0]*u,fy=yy+o[1]*u,insideBar=fy-vz*0.75>=top&&fy<=y0&&Math.abs(fx-cxv)<=bw*0.32;const fill=(inn||(vp==='b'&&bh>vz*1.6))&&insideBar?'#fff':c;return TOKS(fx,fy,vt0(v),vz,UZ(vz),{a:an,f:fill,w:900,extra:` data-val="${i}"`})})():'')+TL(x+bw*0.32,y0+lzs[i]*1.1+lz*0.15,xl[i],lzs[i],{a:'middle',w:E.bold?900:700},1.2)});
     g+=A.brk()+`<line x1="${ax0}" x2="${R}" y1="${y0}" y2="${y0}" stroke="#1a1d22" stroke-width="3"/>`;
   }else if(k==='hbar'&&d.length){
     const lw=(R-L)*0.32,x0=L+lw,vp=$('valPos').value,inside=vp==='in',x1=inside?R-fs*0.2:R-fs*3.6,rh=(B-Tp)/d.length,lz0=fs*0.85*Z.l;
     d.forEach(([l,v],i)=>{const y=Tp+rh*i,bh=Math.min(rh*0.64,fs*2.4*Math.max(1,Z.v)),E=emInfo(i,d.length,P,j=>j===d.length-1),c=E.col||(E.on?P.a:P.m),bwid=(x1-x0)*v/mx;
       const lz=LZ(i,E.bold?lz0*1.08:lz0);let ll=wrapEm(l,(lw-fs*0.6)/lz);const lzz=LC(i)?lz:Math.max(lz*0.6,Math.min(lz,rh*0.95/(ll.length*1.2)));if(lzz<lz)ll=wrapEm(l,(lw-fs*0.6)/lzz);
       g+=TL(x0-fs*0.4,y+rh/2,ll,lzz,{a:'end',f:E.bold?'#1a1d22':(c===P.a?P.a:'#1a1d22'),w:E.bold?900:400,va:'mid'},1.2)+`<rect x="${x0}" y="${y+rh/2-bh/2}" width="${bwid}" height="${bh}" fill="${c}"/>`;
-      if(vShow(i,d.length)){const o=vOff()[i]||[0,0],vz=Math.min(fs*1.2*Z.v,bh*0.8),uz=UZ(vz),txt=`${esc(fmt(v))}<tspan font-size="${uz}">${esc(unit)}</tspan>`,tw=em(fmt(v))*0.62*vz+em(unit)*uz;
+      if(vShow(i,d.length)){const o=vOff()[i]||[0,0],vz=Math.min(fs*1.2*Z.v,bh*0.8),uz=UZ(vz),tkh=vtoks(v,unit),txt=tkh.map(t=>`<tspan font-size="${t.n?vz:uz}">${esc(t.t)}</tspan>`).join(''),tw=tokW(tkh,vz,uz)*0.95;
         const inn=inside&&bwid>tw+fs*0.8,fx=(inn?x0+bwid-fs*0.3:x0+bwid+fs*0.3)+o[0]*u,fy=y+rh/2+vz*0.36+o[1]*u;
         g+=T(fx,fy,txt,vz,{a:inn?'end':'start',f:inn&&o[0]===0&&o[1]===0?'#fff':c,w:900,raw:1,extra:` data-val="${i}"`})}});
     g+=`<line x1="${x0}" x2="${x0}" y1="${Tp}" y2="${B}" stroke="#1a1d22" stroke-width="2"/>`;
@@ -499,7 +727,7 @@ function svg(){
       const show=i!==cp&&vShow(i,n);
       if(show){const o=vOff()[i]||[0,0],vp=$('valPos').value,vz=fs*(last?1.0:0.8)*Z.v,pad=thick?lw*0.5:fs*0.25;let xx=x,yy=y-fs*0.35-pad,an='middle';
         if(vp==='b')yy=y+vz*0.85+pad+fs*0.2;else if(vp==='l'){xx=x-pad-fs*0.3;yy=y+vz*0.35;an='end'}else if(vp==='r'){xx=x+pad+fs*0.3;yy=y+vz*0.35;an='start'}
-        g+=T(xx+o[0]*u,yy+o[1]*u,fmt(v),vz,{a:an,f:last?P.a:P.m,w:900,extra:` data-val="${i}"`})}});
+        g+=TOKS(xx+o[0]*u,yy+o[1]*u,vt0(v),vz,UZ(vz),{a:an,f:last?P.a:P.m,w:900,extra:` data-val="${i}"`})}});
     g+=`<line x1="${ax0}" x2="${R}" y1="${y0}" y2="${y0}" stroke="#1a1d22" stroke-width="3"/>`+A.brk();
     const ct=$('callTxt').value.split('\n').map(t=>t.trim()).filter(Boolean);
     if(cp>=0&&cp<n&&ct.length){const [px0,py0]=pts[cp],cf=fs*0.95*Z.c,lh=cf*1.2,tw=Math.max(...ct.map(t=>[...t].reduce((a,c)=>a+(/[\x20-\x7e]/.test(c)?0.6:1),0)))*cf,th=ct.length*lh,circ=$('callShape').value==='circle';
@@ -521,11 +749,11 @@ function svg(){
   }else if(k==='pie'&&d.length){
     const tot=d.reduce((a,b)=>a+b[1],0)||1,r=Math.min((B-Tp)/2,(R-L)*0.24),cx=L+r+10,cy=(Tp+B)/2,shades=[P.m,P.a,'#8a9bb0','#c9c2b4','#5e6a7a','#e3d8c4'];
     let a=-Math.PI/2,ly=Tp+fs*0.6;
-    const pvz=fs*1.0*Z.v,puz=UZ(pvz),pFrac=Math.max(0,...d.map(([,v])=>fracEm(splitNum(v)[1])*pvz)),pUW=unit?em(unit)*puz:0,pInt=Math.max(...d.map(([,v])=>em($('vAlign').value==='dec'?splitNum(v)[0]:fmt(v))*pvz)),pUX=R-pUW,pXD=pUX-(unit?fs*0.06:0)-pFrac,vwAll=pInt+pFrac+pUW+fs*0.6;
+    const pvz=fs*1.0*Z.v,puz=UZ(pvz),pFrac=Math.max(0,...d.map(([,v])=>fracEm(splitNum(v)[1])*pvz)),pUW=unit?em(unit)*puz:0,pInt=Math.max(...d.map(([,v])=>em($('vAlign').value==='dec'?splitNum(v)[0]:fmt(v))*pvz)),pUX=R-pUW,pXD=pUX-(unit?fs*0.06:0)-pFrac,vwAll=Math.max(pInt+pFrac+pUW,...d.map(([,v])=>tokW(vtoks(v,unit),pvz,puz)))+fs*0.6;
     d.forEach(([l,v],i)=>{const a2=a+2*Math.PI*v/tot,lg=a2-a>Math.PI?1:0,E=emInfo(i,d.length,P,j=>j===0),c=$('emph').value==='auto'||$('emph').value==='none'?shades[i%shades.length]:(E.on?(E.col||P.a):tint(P.m,0.35+0.12*(i%4)));
       g+=d.length===1?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`:`<path d="M${cx},${cy} L${cx+r*Math.cos(a)},${cy+r*Math.sin(a)} A${r},${r} 0 ${lg} 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)}Z" fill="${c}" stroke="#fff" stroke-width="4"/>`;
       const lx=cx+r+fs*1.4,lz=LZ(i,fs*0.85*Z.l),vw=vwAll,ll=wrapEm(l,Math.max(2,(R-vw-lx-fs*1.3)/lz));
-      g+=`<rect x="${lx}" y="${ly-fs*0.8}" width="${fs*0.9}" height="${fs*0.9}" fill="${c}"/>`+TL(lx+fs*1.3,ly,ll,lz,{w:E.bold?900:700},1.2)+VAL(pXD,ly,v,unit,pvz,puz,{f:E.on?(E.col||P.m):'#1a1d22',w:900},pUX);ly+=Math.max(fs*1.9,ll.length*lz*1.2+fs*0.9);a=a2});
+      g+=`<rect x="${lx}" y="${ly-fs*0.8}" width="${fs*0.9}" height="${fs*0.9}" fill="${c}"/>`+TL(lx+fs*1.3,ly,ll,lz,{w:E.bold?900:700},1.2)+(vtoks(v,unit).length>2?TOKS(R,ly,vtoks(v,unit),pvz,puz,{a:'end',f:E.on?(E.col||P.m):'#1a1d22',w:900}):VAL(pXD,ly,v,unit,pvz,puz,{f:E.on?(E.col||P.m):'#1a1d22',w:900},pUX));ly+=Math.max(fs*1.9,ll.length*lz*1.2+fs*0.9);a=a2});
   }else if(k==='table'){
     const t=rows().map(l=>l.split(',').map(s=>s.trim()));
     if(t.length){const nc=Math.max(...t.map(r=>r.length)),fw=(R-L)*(nc>2?0.2:0.3),cw=(R-L-fw)/Math.max(1,nc-1),lf=fs*0.85;
@@ -539,19 +767,57 @@ function svg(){
           (r[ci]||[]).forEach((ln,li)=>{g+=T(x+(head||ci===0?w/2:lf*0.5),y+h/2-((r[ci].length-1)*lf*1.35*sc)/2+li*lf*1.35*sc+lf*0.35*sc,ln,lf*sc,{a:head||ci===0?'middle':'start',f:head?'#fff':'#1a1d22',w:head||ci===0?900:400})})}
         y+=h});}
   }else if(k==='rank'&&d.length){
-    const avail=B-Tp+fs*0.4,nR=d.length,gIn=$('rankGap').value.trim(),hIn=num($('rankH').value);let rGap,rBh;
-    if(hIn>0){rBh=hIn*u;rGap=gIn!==''?Math.max(0,num(gIn))*u:Math.max(0,Math.min(rBh*0.19,(avail-rBh*nR)/Math.max(1,nR-1)))}
-    else{rGap=gIn!==''?Math.max(0,num(gIn))*u:avail/nR*0.16;rBh=Math.max(fs*0.8,(avail-rGap*(nR-1))/nR)}
-    RANKGEO={gap:rGap/u,h:rBh/u};
-    const isAuto=$('emph').value==='auto';
-    const rv=d.map(([l,v],i)=>{const E=emInfo(i,d.length,P,j=>j<3),big=isAuto?i<3:E.on,vz=fs*(big?1.25:1.0)*Z.v;return {vz,uz:UZ(vz),p:splitNum(v)}});
-    const fracMax=Math.max(0,...rv.map(r=>fracEm(r.p[1])*r.vz)),unitW=unit?Math.max(...rv.map(r=>em(unit)*r.uz)):0,intMax=Math.max(...rv.map(r=>em($('vAlign').value==='dec'?r.p[0]:r.p[0]+r.p[1])*r.vz)),gap=fs*0.06;
-    const boxW=Math.max(fs*5,intMax+fracMax+(unit?gap+unitW:0)+fs*0.9),uX=R-fs*0.4-unitW,xd=uX-(unit?gap:0)-fracMax;
-    d.forEach(([l,v],i)=>{const y=Tp-fs*0.6+(rBh+rGap)*i,E=emInfo(i,d.length,P,j=>j<3),c=isAuto?(i<3?P.m:'#6b7685'):(E.on?(E.col||P.m):tint(P.m,0.45)),bh=rBh,big=isAuto?i<3:E.on;
-      const lz=LZ(i,fs*(E.bold?1.1:1.0)*Z.l),avail=R-boxW-fs*0.4-(L+fs*3.2);let ll=wrapEm(l,avail/lz);const lzz=LC(i)?lz:Math.max(lz*0.6,Math.min(lz,bh*0.95/(ll.length*1.15)));if(lzz<lz)ll=wrapEm(l,avail/lzz);
-      g+=(E.bold&&$('rankBand').value!=='off'?`<rect x="${L-6}" y="${y-4}" width="${R-L+12}" height="${bh+8}" fill="${P.s}" rx="6"/>`:'')+`<rect x="${L}" y="${y}" width="${fs*2.6}" height="${bh}" fill="${c}" rx="4"/>`+T(L+fs*1.3,y+bh/2+fs*0.4,(i+1)+'位',fs*(big?1.05:0.9),{a:'middle',f:'#fff',w:900})
-       +TL(L+fs*3.2,y+bh/2,ll,lzz,{w:E.bold?900:700,va:'mid'},1.15)+($('rankBg').value==='off'?'':`<rect x="${R-boxW}" y="${y+bh*0.12}" width="${boxW}" height="${bh*0.76}" fill="${E.bold&&$('rankBand').value!=='off'?'#fff':P.s}" rx="4"/>`)+VAL(xd,y+bh/2+rv[i].vz*0.36,v,unit,rv[i].vz,rv[i].uz,{f:(isAuto?i===0:E.on)?P.a:'#1a1d22',w:900},uX)
-       +(i<d.length-1?($('rankLine').value==='off'?'':`<line x1="${L}" x2="${R}" y1="${y+bh+rGap/2}" y2="${y+bh+rGap/2}" stroke="#bbb" stroke-dasharray="5 5" stroke-width="1.5"/>`):'')});
+    const isAuto=$('emph').value==='auto',lay=$('rankLay').value,nR=d.length,crown=$('rankBadge').value==='crown',medal=['#c9a227','#9c9c9c','#b0743a'];
+    const foot=$('rankFoot').value.trim(),fl=foot?BR(foot):[],imgSz=Math.max(0.3,Math.min(1.5,(num($('rkSz').value)||100)/100));
+    const bgOn=$('rankBg').value!=='off',lineOn=$('rankLine').value!=='off';
+    const badge=(x,y,w,h,i,col,txt,tz)=>{if(crown&&i<3){const c=medal[i];return `<polygon points="${x+w*0.04},${y+h*0.96} ${x+w*0.96},${y+h*0.96} ${x+w*0.96},${y+h*0.3} ${x+w*0.73},${y+h*0.56} ${x+w*0.5},${y+h*0.14} ${x+w*0.27},${y+h*0.56} ${x+w*0.04},${y+h*0.3}" fill="${c}"/>`
+        +[[0.04,0.3],[0.5,0.14],[0.96,0.3]].map(([a,b])=>`<circle cx="${x+w*a}" cy="${y+h*b}" r="${w*0.07}" fill="${c}"/>`).join('')+`<rect x="${x+w*0.18}" y="${y+h*0.6}" width="${w*0.64}" height="${h*0.3}" rx="${h*0.04}" fill="#fff" opacity=".9"/>`+T(x+w/2,y+h*0.85,txt,Math.min(tz,h*0.27,w*0.3),{a:'middle',f:c,w:900})}
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" rx="${Math.min(w,h)*0.12}"/>`+T(x+w/2,y+h/2+tz*0.36,txt,tz,{a:'middle',f:'#fff',w:900})};
+    const img=(i,x,y,w,h)=>{const r=rankImgs[i];if(!r)return {g:'',w:0};const ih=h*imgSz,iw=Math.min(w,ih*r.w/r.h),ih2=iw*r.h/r.w;return {w:iw,g:(x0)=>`<image href="${r.src}" x="${x0}" y="${y+(h-ih2)/2}" width="${iw}" height="${ih2}" preserveAspectRatio="xMidYMid meet"/>`}};
+    const fz=fs*0.95*Z.l,fH=fl.length?fl.length*fz*1.75+fs*0.5:0;
+    const drawFoot=(cx,yTop,w,h)=>{let o='';const lines=fl.map(footRuns);const W0=Math.max(...lines.map(rs=>rs.reduce((a,r)=>a+em(r.t)*(r.k==='d'?1.6:1),0)));const sc=Math.min(1,(w*0.94)/(W0*fz));const z=fz*sc,lh=z*1.75,y0=yTop+h/2-(lines.length-1)*lh/2+z*0.55;
+      lines.forEach((rs,li)=>{o+=T(cx,y0+li*lh,rs.map(r=>`<tspan font-size="${r.k==='d'?z*1.6:z}" fill="${r.k==='n'?'#1a1d22':P.a}">${esc(r.t)}</tspan>`).join(''),z,{a:'middle',w:900,raw:1})});return o};
+    if(lay!=='grid'){
+      const avail=B-Tp+fs*0.4-fH,gIn=$('rankGap').value.trim(),hIn=num($('rankH').value);let rGap,rBh;
+      if(hIn>0){rBh=hIn*u;rGap=gIn!==''?Math.max(0,num(gIn))*u:Math.max(0,Math.min(rBh*0.19,(avail-rBh*nR)/Math.max(1,nR-1)))}
+      else{rGap=gIn!==''?Math.max(0,num(gIn))*u:avail/nR*0.16;rBh=Math.max(fs*0.8,(avail-rGap*(nR-1))/nR)}
+      RANKGEO={gap:rGap/u,h:rBh/u};
+      const rv=d.map(([l,v],i)=>{const E=emInfo(i,nR,P,j=>j<3),big=isAuto?i<3:E.on,vz=fs*(big?1.25:1.0)*Z.v;return {vz,uz:UZ(vz),p:splitNum(v),tk:vtoks(v,unit)}});
+      const multi=rv.some(r=>r.tk.length>2);
+      const fracMax=multi?0:Math.max(0,...rv.map(r=>fracEm(r.p[1])*r.vz)),unitW=unit&&!multi?Math.max(...rv.map(r=>em(unit)*r.uz)):0,gap=fs*0.06;
+      const intMax=multi?Math.max(...rv.map(r=>tokW(r.tk,r.vz,r.uz))):Math.max(...rv.map(r=>em($('vAlign').value==='dec'?r.p[0]:r.p[0]+r.p[1])*r.vz));
+      const boxW=Math.max(fs*5,intMax+fracMax+(unit&&!multi?gap+unitW:0)+fs*0.9),uX=R-fs*0.4-unitW,xd=uX-(unit?gap:0)-fracMax;
+      d.forEach(([l,v],i)=>{const y=Tp-fs*0.6+(rBh+rGap)*i,E=emInfo(i,nR,P,j=>j<3),c=isAuto?(i<3?P.m:'#6b7685'):(E.on?(E.col||P.m):tint(P.m,0.45)),bh=rBh,big=isAuto?i<3:E.on;
+        const bw=crown&&i<3?Math.min(bh*1.15,fs*3.2):fs*2.6,lz=LZ(i,fs*(E.bold?1.1:1.0)*Z.l),needW=Math.min(Math.max(...BR(l).map(em))*lz,lz*6);
+        const im=img(i,0,y+bh*0.08,Math.max(bh*0.5,Math.min(bh*1.6,R-boxW-fs*0.8-(L+bw+fs*0.6)-needW)),bh*0.84),imX=R-boxW-fs*0.4-im.w;
+        const avail2=(im.w?imX-fs*0.4:R-boxW-fs*0.4)-(L+bw+fs*0.6);let ll=wrapEm(l,avail2/lz);const lzz=LC(i)?lz:Math.max(lz*0.6,Math.min(lz,bh*0.95/(ll.length*1.15)));if(lzz<lz)ll=wrapEm(l,avail2/lzz);
+        g+=(E.bold&&$('rankBand').value!=='off'?`<rect x="${L-6}" y="${y-4}" width="${R-L+12}" height="${bh+8}" fill="${P.s}" rx="6"/>`:'')+badge(L,y,bw,bh,i,c,(i+1)+'位',fs*(big?1.05:0.9))
+          +TL(L+bw+fs*0.6,y+bh/2,ll,lzz,{w:E.bold?900:700,va:'mid'},1.15)+(im.w?im.g(imX):'')+(bgOn?`<rect x="${R-boxW}" y="${y+bh*0.12}" width="${boxW}" height="${bh*0.76}" fill="${E.bold&&$('rankBand').value!=='off'?'#fff':P.s}" rx="4"/>`:'')
+          +(multi?TOKS(R-fs*0.4,y+bh/2+rv[i].vz*0.36,rv[i].tk,rv[i].vz,rv[i].uz,{a:'end',f:vcolR(i,E,isAuto,P),w:900}):VAL(xd,y+bh/2+rv[i].vz*0.36,v,unit,rv[i].vz,rv[i].uz,{f:vcolR(i,E,isAuto,P),w:900},uX))
+          +((i<nR-1||fl.length)&&lineOn?`<line x1="${L}" x2="${R}" y1="${y+bh+rGap/2}" y2="${y+bh+rGap/2}" stroke="#bbb" stroke-dasharray="5 5" stroke-width="1.5"/>`:'')});
+      if(fl.length)g+=drawFoot((L+R)/2,B-fH+fs*0.2,R-L,fH-fs*0.2);
+    }else{
+      const topN=Math.min(nR,Math.max(0,Math.round(num($('rankTop').value)))),nB=nR-topN,rowsB=Math.ceil(nB/2),footCell=fl.length&&nB%2===1,footRow=fl.length&&!footCell?1:0;
+      const avail=B-Tp+fs*0.4,hB=avail/(topN*1.2+rowsB+footRow*0.85),hT=hB*1.2,y0=Tp-fs*0.6;RANKGEO={gap:0,h:hT/u};
+      for(let i=0;i<topN;i++){const [l,v]=d[i],y=y0+hT*i,h=hT,E=emInfo(i,nR,P,j=>j<topN),c=isAuto?P.m:(E.on?(E.col||P.m):tint(P.m,0.45));
+        const bw=crown&&i<3?h*1.0:h*0.95,bh=crown&&i<3?h*0.8:h*0.7,vz=Math.min(fs*1.65*Z.v,h*0.5),uz=UZ(vz),tk=vtoks(v,unit),boxW=tokW(tk,vz,uz)+fs*0.9;
+        const lx=L+bw+fs*0.5,lz=LZ(i,Math.min(fs*1.25*Z.l,h*0.36)),needW=Math.min(Math.max(...BR(l).map(em))*lz,lz*5.5);
+        const im=img(i,0,y+h*0.1,Math.max(h*0.5,Math.min(h*1.4,R-boxW-fs*0.9-lx-needW)),h*0.8),imX=R-boxW-fs*0.5-im.w,lw=(im.w?imX-fs*0.4:R-boxW-fs*0.4)-lx;let ll=wrapEm(l,lw/lz);const lzz=LC(i)?lz:Math.max(lz*0.6,Math.min(lz,h*0.9/(ll.length*1.15)));if(lzz<lz)ll=wrapEm(l,lw/lzz);
+        g+=badge(L,y+(h-bh)/2,bw,bh,i,c,(i+1)+'位',Math.min(bh*0.42,fs*1.1))+TL(lx,y+h/2,ll,lzz,{w:900,va:'mid'},1.12)+(im.w?im.g(imX):'')
+          +(bgOn?`<rect x="${R-boxW}" y="${y+h*0.12}" width="${boxW}" height="${h*0.76}" fill="${P.s}" rx="4"/>`:'')+TOKS(R-fs*0.4,y+h/2+vz*0.36,tk,vz,uz,{a:'end',f:vcolR(i,E,isAuto,P,true),w:900})
+          +(lineOn?`<line x1="${L}" x2="${R}" y1="${y+h}" y2="${y+h}" stroke="#999" stroke-dasharray="5 5" stroke-width="1.5"/>`:'')}
+      const yB=y0+hT*topN,colW=(R-L)/2;
+      for(let j=0;j<nB;j++){const i=topN+j,[l,v]=d[i],col=j<rowsB?0:1,r=col?j-rowsB:j,x=L+col*colW+(col?fs*0.4:0),w=colW-fs*0.4,y=yB+r*hB,E=emInfo(i,nR,P,q=>q<topN),c=isAuto?P.m:(E.on?(E.col||P.m):tint(P.m,0.45));
+        const bw=Math.min(hB*0.55,w*0.2),bh=hB*0.8,by=y+hB*0.1,ns=Math.min(bw*0.7,bh*0.36),cx0=x+bw+fs*0.3,cx1=x+w,ccx=(cx0+cx1)/2;
+        g+=`<rect x="${x}" y="${by}" width="${bw}" height="${bh}" fill="${c}" rx="${bw*0.15}"/>`+T(x+bw/2,by+bh*0.47,String(i+1),ns,{a:'middle',f:'#fff',w:900})+T(x+bw/2,by+bh*0.86,'位',ns*0.75,{a:'middle',f:'#fff',w:900});
+        const lz=LZ(i,Math.min(fs*0.95*Z.l,hB*0.2));let ll=wrapEm(l,(cx1-cx0)/lz);const lzz=LC(i)?lz:Math.max(lz*0.6,Math.min(lz,hB*0.5/(ll.length*1.12)));if(lzz<lz)ll=wrapEm(l,(cx1-cx0)/lzz);
+        g+=TL(ccx,y+hB*0.31,ll,lzz,{a:'middle',w:700,va:'mid'},1.12);
+        const vz=Math.min(fs*1.2*Z.v,hB*0.28),uz=UZ(vz),tk=vtoks(v,unit);
+        g+=(bgOn?`<rect x="${cx0}" y="${y+hB*0.6}" width="${cx1-cx0}" height="${hB*0.32}" fill="${P.s}" rx="4"/>`:'')+TOKS(ccx+tokW(tk,vz,uz)/2,y+hB*0.76+vz*0.36,tk,vz,uz,{a:'end',f:E.on&&!isAuto?(E.col||P.a):'#1a1d22',w:900});
+        if(lineOn&&r<rowsB-1)g+=`<line x1="${L+col*colW}" x2="${L+col*colW+colW}" y1="${y+hB}" y2="${y+hB}" stroke="#999" stroke-dasharray="5 5" stroke-width="1.5"/>`}
+      if(nB>0&&lineOn)g+=`<line x1="${L+colW+fs*0.2}" x2="${L+colW+fs*0.2}" y1="${yB+hB*0.08}" y2="${yB+rowsB*hB-hB*0.08}" stroke="#999" stroke-dasharray="5 5" stroke-width="1.5"/>`;
+      if(fl.length){if(footCell)g+=drawFoot(L+colW*1.5+fs*0.2,yB+(rowsB-1)*hB,colW-fs*0.4,hB);else{const yf=yB+rowsB*hB;if(lineOn&&rowsB)g+=`<line x1="${L}" x2="${R}" y1="${yf}" y2="${yf}" stroke="#999" stroke-dasharray="5 5" stroke-width="1.5"/>`;g+=drawFoot((L+R)/2,yf,R-L,hB*0.85)}}
+    }
   }else if(k==='list'){
     const it=rows(),base=fs*Z.l/0.8;
     const lay=z0=>{const zs=it.map((_,i)=>LZ(i,z0)),bl=it.map((s,i)=>wrapEm(s,Math.max(4,(R-L-zs[i]*1.4)/(zs[i]*1.02)-1)));return {zs,bl,h:bl.reduce((a,b,i)=>a+b.length*zs[i]*1.45+zs[i]*0.6,0)}};
@@ -560,10 +826,44 @@ function svg(){
     Ly.bl.forEach((b,i)=>{const zi=Ly.zs[i],lh=zi*1.45;g+=`<circle cx="${L+zi*0.4}" cy="${y+lh*0.42}" r="${zi*0.28}" fill="${P.m}"/>`;
       b.forEach((ln,j)=>{g+=T(L+zi*1.1,y+lh*0.7+j*lh,ln,zi,{w:700})});y+=b.length*lh+zi*0.3;
       if(i<Ly.bl.length-1)g+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#999" stroke-dasharray="5 5" stroke-width="1.5"/>`;y+=zi*0.3});
+  }else if(k==='stack'){
+    const segs=rows().map(l=>l.split(',').map(x=>x.trim())).filter(r=>r.length>=3&&r[0]);const bars=[],bi={};
+    segs.forEach(([b,t,v,c,pt])=>{if(!(b in bi)){bi[b]=bars.length;bars.push({name:b,segs:[]})}bars[bi[b]].segs.push({t:t||'',v:num(v),c:(c||'').trim(),hatch:/斜|hatch|stripe/i.test(pt||'')})});
+    if(bars.length){
+      const noteMap={};$('stkNote').value.split('\n').forEach(l=>{const i=l.indexOf(',');if(i>0)noteMap[l.slice(0,i).trim()]=l.slice(i+1).trim()});
+      const totals=bars.map(b=>b.segs.reduce((a,s)=>a+s.v,0)),refS=$('stkRef').value.trim(),refV=num(refS),hasRef=refS!=='';
+      const AUTO=[P.m,tint(P.m,0.45),P.a,'#8a8a8a',tint(P.a,0.45),'#141414',tint(P.m,0.7)],keys={};let ki=0;
+      const colOf=s=>{if(s.c){if(STKN[s.c])return STKN[s.c];if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(s.c))return s.c}const key=BR(s.t||'')[0]||'_'+s.v;if(!(key in keys))keys[key]=AUTO[ki++%AUTO.length];return keys[key]};
+      const xlz=fs*0.85*Z.l,nlx=Math.max(1,...bars.map(b=>BR(b.name).length)),nz=fs*0.85*Z.v;
+      const notes=bars.map((b,i)=>{const n=noteMap[b.name];if(n!=null)return n?BR(n):[];return $('stkTot').value==='auto'?[`計${jtxt(totals[i],unit)}`]:[]});
+      const maxNote=Math.max(0,...notes.map(x=>x.length)),refL=hasRef?BR($('stkRefT').value||''):[];
+      const y0=B-xlz*(1.2*nlx+0.45),y1=Tp+(maxNote?nz*1.2*maxNote+fs*0.9:fs*0.3);
+      const sc=yscale([0,...totals,...(hasRef?[refV]:[])],'stack'),showLab=$('stkAxis').value==='on',ax0=showLab?L+fs*2.6:L;
+      if(showLab&&unit)g+=T(ax0-fs*0.45,y1-fs*0.9,unit,fs*0.75*Z.l,{a:'end',w:400});
+      const A=axisY(sc,ax0,R,y0,y1,fs,true,!showLab);g+=A.g;
+      const n=bars.length,slot=(R-ax0)/n,bw=slot*Math.max(0.2,Math.min(0.95,(num($('stkW').value)||62)/100)),defs=[],geo=[];let body='',labs='';
+      bars.forEach((b,i)=>{const cx=ax0+slot*(i+0.5),x=cx-bw/2;let acc=0;const sg=[];
+        b.segs.forEach((s,j)=>{const ya=A.sy(acc+s.v),yb=A.sy(acc);acc+=s.v;const col=colOf(s);let fill=col;
+          if(s.hatch){const id=`hp${i}_${j}`,pw=fs*0.75;defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${pw}" height="${pw}" patternTransform="rotate(45)"><rect width="${pw}" height="${pw}" fill="${col}"/><rect width="${pw*0.42}" height="${pw}" fill="${tint(col,0.62)}"/></pattern>`);fill=`url(#${id})`}
+          body+=`<rect x="${x}" y="${ya}" width="${bw}" height="${Math.max(0,yb-ya)}" fill="${fill}" stroke="#fff" stroke-width="2.5"/>`;
+          sg.push({key:BR(s.t||'')[0]||'',ya,yb});
+          const lines=s.t?BR(s.t):[jtxt(s.v,unit)],h=yb-ya,wE=Math.max(1,...lines.map(em));
+          const z=Math.min(fs*0.95*Z.v,bw*0.9/wE,h*0.92/(lines.length*1.15));
+          if(z>=fs*0.42)labs+=TL(cx,(ya+yb)/2,lines,z,{a:'middle',f:lum(col)<0.6?'#fff':'#1a1d22',w:900,va:'mid',extra:s.hatch?' paint-order="stroke" stroke="'+col+'" stroke-width="'+(z*0.12)+'"':''},1.15)});
+        const top=A.sy(acc);geo.push({x,x2:x+bw,sg});
+        labs+=TL(cx,y0+xlz*1.3,BR(b.name),xlz,{a:'middle',w:900},1.2);
+        const nl=notes[i];if(nl.length){const by=top-fs*0.45;labs+=`<path d="M${x+bw*0.04},${by} H${cx-fs*0.25} L${cx},${by+fs*0.28} L${cx+fs*0.25},${by} H${x+bw*0.96}" fill="none" stroke="#1a1d22" stroke-width="2.5"/>`+TL(cx,by-fs*0.35-(nl.length-1)*nz*1.2,nl,nz,{a:'middle',w:900},1.2)}});
+      if($('stkLink').value==='on')for(let i=0;i<n-1;i++)geo[i].sg.forEach(a=>{if(!a.key)return;const m=geo[i+1].sg.find(q=>q.key===a.key);if(!m)return;
+        body+=`<line x1="${geo[i].x2}" y1="${a.ya}" x2="${geo[i+1].x}" y2="${m.ya}" stroke="#777" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><line x1="${geo[i].x2}" y1="${a.yb}" x2="${geo[i+1].x}" y2="${m.yb}" stroke="#777" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>`});
+      if(hasRef){const yr=A.sy(refV),rz=fs*0.95*Z.l;body+=`<line x1="${L}" x2="${R}" y1="${yr}" y2="${yr}" stroke="#1a1d22" stroke-width="3" stroke-dasharray="9 6"/>`;
+        if(refL.length&&refL[0])labs+=TL(L,yr-fs*0.35-(refL.length-1)*rz*1.2,refL,rz,{w:700},1.2)}
+      g+=(defs.length?`<defs>${defs.join('')}</defs>`:'')+body+labs;
+    }
   }else{
     const label=k==='title'?(ttl||'タイトル'):KINDS[k];
     g+=`<rect x="${L/2}" y="${(top||0)+L/2}" width="${W-L}" height="${H-(top||0)-L}" fill="${P.s}" stroke="${P.m}" stroke-width="3" stroke-dasharray="14 10"/>`;
-    if(k==='title'){const tl=label.split('\n').filter(x=>x.trim()),sl=sub?sub.split('\n').filter(x=>x.trim()):[],ts=Math.min(H*0.55/(tl.length*1.15+(sl.length?sl.length*0.5:0)),W*0.9/Math.max(3,...tl.map(em))),ss=Math.min(ts*0.4,W*0.9/Math.max(6,...sl.map(em),6));
+    if(k==='title'){g=titleSvg(W,H,u,$('ttl').value,$('sub').value)}
+    else if(false){const tl=label.split('\n').filter(x=>x.trim()),sl=sub?sub.split('\n').filter(x=>x.trim()):[],ts=Math.min(H*0.55/(tl.length*1.15+(sl.length?sl.length*0.5:0)),W*0.9/Math.max(3,...tl.map(em))),ss=Math.min(ts*0.4,W*0.9/Math.max(6,...sl.map(em),6));
       const tot=sl.length*ss*1.25+tl.length*ts*1.15;let yy=H/2-tot/2;if(sl.length){g+=TL(W/2,yy+ss,sl,ss,{a:'middle',f:P.m},1.25);yy+=sl.length*ss*1.25}g+=TL(W/2,yy+ts*0.95,tl,ts,{a:'middle',f:P.m,w:900},1.15)}
     else g+=T(W/2,H/2-fs*0.4,label+'の枠',fs*1.1,{a:'middle',f:P.m,w:900})+T(W/2,H/2+fs*1.2,'画像はGeminiで生成 → 下の指示文を使用',fs*0.75,{a:'middle',f:'#444',w:400});
   }
@@ -599,11 +899,19 @@ function prompt(mode){
   else if(VV==='both')L.push('【版】1枚目のカラー版は上記の配色。2枚目のモノクロ版は黒とグレーの濃淡だけで描き、強調した項目は黒、その他は薄いグレーにして、色がなくても強調と区別が分かるようにする');
   if(['bar','hbar','rank','pie'].includes(k)){const e=$('emph').value,lb=pairs().map(x=>plain(x[0]));if(e!=='auto'&&e!=='none'&&lb[+e]!=null)L.push(`【強調】「${lb[+e]}」を強調(${$('emStyle').selectedOptions[0].text}。項目名は太字)`)}
   if(DATA_KINDS.includes(k)){const r1=x=>Math.round(x*10)/10;L.push(`【文字サイズ(掲載時)】見出し約${r1(Z.pt*1.25*Z.t)}pt、数値約${r1(Z.pt*Z.v)}pt、目盛り・項目約${r1(Z.pt*0.8*Z.l)}pt、本文約${r1(Z.pt)}pt、出典約${r1(Z.pt*0.7*Z.s)}pt、単位(%など)は${Z.uAbs>0?'約'+r1(Z.uAbs/GEO.u/0.3528)+'pt':'数値と同じ大きさ'}。数値は${$('vAlign').value==='dec'?'小数点の位置':'右端'}で縦にそろえ、単位は同じ位置から始める`+(k==='line'&&$('callPt').value!==''?`、吹き出し約${r1(Z.pt*0.95*Z.c)}pt`:''))}
-  if(ttl)L.push((k==='title'?'【書き文字(この文字だけを大きく)】':'【見出し】')+'「'+ttl+'」');
-  if(sub)L.push('【サブ見出し・キャッチ】「'+sub+'」');
-  if(k==='title'||k==='flow'||k==='page')L.push('【書体イメージ】'+$('font').value+(motif?'。モチーフ:'+motif:''));
+  const hasParts=k==='title'&&tParts().some(p=>p&&p.t);
+  if(ttl&&!hasParts)L.push((k==='title'?'【書き文字(この文字だけを大きく)】':'【見出し】')+'「'+ttl+'」');
+  if(sub&&!hasParts)L.push('【サブ見出し・キャッチ】「'+sub+'」');
+  if(k==='title'){const ps=tParts().filter(p=>p&&(p.t||p.img));L.push(`【組み方】${$('tDir').selectedOptions[0].text}${/^grid/.test($('tDir').value)?'(1字ずつ正方形のマスに入れ、マスの線は'+($('tGc').value||'茶')+'。'+($('tGx').value!=='off'?'線は外側へ少しはみ出す':'')+')':''}、書体:${$('tFont').selectedOptions[0].text}(${$('tWt').selectedOptions[0].text})、文字の効果:${$('tFx').selectedOptions[0].text}、背景:${$('tBg').selectedOptions[0].text}${$('tC1').value||$('tC2').value?`(${[$('tC1').value,$('tC2').value].filter(Boolean).join('→')})`:''}`);
+    if(ps.length){let line=1;L.push('【文字の部品(この順・この文字だけ。大きさは100を基準にした比率)】',ps.map(p=>`  「${p.img?'(画像のマス:マークは後で配置)':p.t}」大きさ${num(p.s)||100}${p.c?'・'+p.c:''}${p.f?'・マスを'+p.f+'で塗る':''}${p.sh&&p.sh!=='none'?'・1字ずつ'+({circle:'丸',square:'四角',rounded:'角丸の四角',outline:'枠線の四角',cube:'積み木(立方体)'}[p.sh]||'')+'を敷く'+(p.sf?'('+p.sf+')':''):''}${num(p.rot)?'・'+num(p.rot)+'度傾ける':''}${num(p.dx)||num(p.dy)?'・位置を少しずらす':''}${p.h?'・縦書きの中で横に並べる':''}${p.br?'→ここで改行':''}`).join('\n'))}}
+  if((k==='title'&&!hasParts)||k==='flow'||k==='page')L.push('【書体イメージ】'+$('font').value+(motif?'。モチーフ:'+motif:''));
   else if(motif)L.push('【雰囲気】'+motif);
   if(data){const lbl=DATA_KINDS.includes(k)&&k!=='list'?'【データ(この数値を正確に使用)】':k==='page'?'【配置するパーツ】':'【本文・項目(この文言どおり)】';L.push(lbl,data.split('\n').map(s=>'  '+s.trim()).filter(s=>s.trim()).join('\n'))}
+  if(k==='stack'){L.push('(データの各行:棒の名前,区分の文字,値,色,模様。区分は下から上へ積み上げる。(改行)は区分の文字の改行位置)');
+    const nt=$('stkNote').value.trim();if(nt)L.push('【棒の上の文字】',nt.split('\n').map(x=>'  '+x.trim().replace(/[|｜]/g,'(改行)')).join('\n'));else if($('stkTot').value==='auto')L.push('【棒の上】各棒の合計を「計〇〇」と、棒の上に山形の括弧で示す');
+    if($('stkRef').value.trim())L.push(`【基準線】${$('stkRef').value.trim()}${$('unit').value.trim()}の位置に横の破線。左上に「${($('stkRefT').value||'').replace(/[|｜]/g,'(改行)')}」`);
+    if($('stkLink').value==='on')L.push('【つなぎ線】隣の棒の同じ区分どうしを、上下の端で細い点線で結ぶ');
+    L.push('【見た目】棒の中に区分名と数値を白抜き(淡い色では黒)で入れる。目盛りの数字は'+($('stkAxis').value==='on'?'表示する':'出さず、背景の網(帯)だけ'))}
   if(unit)L.push('【単位】'+unit);
   if((k==='bar'||k==='line')&&pairs().length){const sc=yscale(pairs().map(x=>x[1]),k);
     if(k==='line'){const lb=pairs().map(x=>x[0]),af=$('arrowFrom').value,cp=$('callPt').value,ct=$('callTxt').value.trim().replace(/\n/g,' ');
@@ -654,21 +962,25 @@ function render(){
   $('valBox').style.display=k==='line'||k==='bar'||k==='hbar'?'':'none';
   $('labBox').style.display=['bar','hbar','line','pie','rank','list'].includes(k)?'':'none';syncLab();
   $('rankBox').style.display=k==='rank'?'':'none';
+  $('titleBox').style.display=k==='title'?'':'none';$('gridOpts').style.display=/^grid/.test($('tDir').value)?'':'none';
+  if(k==='title'&&TINFO){const ptx=TINFO.sc/GEO.u/0.3528;$('tInfo').textContent=($('tFit').value!=='off'?`枠に合わせた結果、大きさ100の文字は 約${Math.round(ptx*100*10)/10}pt です。`:'大きさの数値どおりのptで組んでいます。')+(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#partsEd')?'':'')}
+  if(k==='rank'){const lb=pairs().map(x=>plain(x[0])),el=$('rkSel'),cur=el.value;el.innerHTML=lb.map((l,i)=>`<option value="${i}">${i+1}位「${esc(l.length>12?l.slice(0,12)+'…':l)}」${rankImgs[i]?'(画像あり)':''}</option>`).join('');el.value=lb[+cur]!=null?cur:'0'}
   if(k==='rank'){const r1=x=>Math.round(x*10)/10;$('rankGap').placeholder='自動 '+r1(RANKGEO.gap);$('rankH').placeholder='自動 '+r1(RANKGEO.h);$('rankInfo').textContent=`いまの設定:行の高さ 約${r1(RANKGEO.h)}mm/間隔 約${r1(RANKGEO.gap)}mm。高さを空欄にすると、間隔に合わせて行の高さが自動で決まります。`}
   $('emBox').style.display=['bar','hbar','rank','pie'].includes(k)?'':'none';
   syncEm();
   {const lb=pairs().map(x=>x[0]),el=$('valSel'),cur=el.value,of=vOff();el.innerHTML=lb.map((l,i)=>`<option value="${i}">「${esc(plain(l))}」${of[i]?`(${of[i][0]}, ${of[i][1]}mm)`:''}</option>`).join('');el.value=lb[+cur]!=null?cur:String(Math.max(0,lb.length-1))}
   $('sizeBox').style.display=DATA_KINDS.includes(k)?'':'none';
-  const isAx=k==='bar'||k==='line';$('axisBox').style.display=isAx?'':'none';
-  if(isAx&&pairs().length){const sc=yscale(pairs().map(x=>x[1]),k);$('axInfo').textContent=`いまの設定:${sc.lo.toFixed(sc.dec)}〜${sc.hi.toFixed(sc.dec)}、間隔${sc.step.toFixed(sc.dec)}(${sc.cut?'途中から・省略あり':'0から'})`}
+  const isAx=k==='bar'||k==='line'||k==='stack';$('axisBox').style.display=isAx?'':'none';$('stkBox').style.display=k==='stack'?'':'none';
+  if(k==='stack')$('axInfo').textContent='目盛りの範囲・間隔・網の設定が使えます(起点は通常「0から」)。';
+  else if(isAx&&pairs().length){const sc=yscale(pairs().map(x=>x[1]),k);$('axInfo').textContent=`いまの設定:${sc.lo.toFixed(sc.dec)}〜${sc.hi.toFixed(sc.dec)}、間隔${sc.step.toFixed(sc.dec)}(${sc.cut?'途中から・省略あり':'0から'})`}
   $('dataLbl').textContent=k==='table'?'表データ(CSV)':k==='list'||k==='flow'?'項目':k==='page'?'配置するパーツ':k==='title'?'補足(任意)':'データ';
-  $('dataHint').textContent=(HINT[k]||'')+(HINT[k]&&k!=='title'&&k!=='cut'?BRH:'');
+  $('dataHint').textContent=(HINT0[k]||HINT[k]||'')+(HINT[k]&&k!=='title'&&k!=='cut'?BRH:'');
   $('prompt').textContent=prompt(tab);$('how').textContent=HOW[tab];
   save();
 }
-const IDS=['kind','w','h','dpi','ttl','sub','data','unit','src','pal','font','motif','cut','touch','pos','ax','grid','ymin','ymax','ystep','fpt','zT','zV','zL','zC','zS','zU','vAlign','ver','fmt','vals','lstyle','arrowFrom','callPt','callTxt','callPos','callShape','callDx','callDy','valPos','valOff','cutW','cutDx','cutDy','cutLayer','cutOp','emph','emStyle','labSz','rankBg','rankBand','rankGap','rankH','rankLine'];
+const IDS=['kind','w','h','dpi','ttl','sub','data','unit','src','pal','font','motif','cut','touch','pos','ax','grid','ymin','ymax','ystep','fpt','zT','zV','zL','zC','zS','zU','vAlign','ver','fmt','vals','lstyle','arrowFrom','callPt','callTxt','callPos','callShape','callDx','callDy','valPos','valOff','cutW','cutDx','cutDy','cutLayer','cutOp','emph','emStyle','labSz','rankBg','rankBand','rankGap','rankH','rankLine','stkW','stkAxis','stkLink','stkTot','stkNote','stkRef','stkRefT','numFmt','comma','zUr','rankLay','rankTop','rankBadge','rankFoot','rkSz','tDir','tFont','tWt','tAlign','tLs','tLg','tParts','tFit','tFx','tBg','tC1','tC2','tImgOp','tGc','tGw','tGx','tGn','tGs','tShShadow','tRule'];
 function save(){try{localStorage.setItem('zuhyo1',JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),brk:$('brk').checked,tail:$('callTail').checked}))}catch(e){}}
-const OPTDEF={ax:'auto',ymin:'',ymax:'',ystep:'',vals:'ends',lstyle:'dots',arrowFrom:'',callPt:'',callTxt:'',callPos:'auto',callShape:'circle',callDx:'0',callDy:'0',valPos:'t',valOff:'{}',emph:'auto',emStyle:'fade',labSz:'{}'};
+const OPTDEF={ax:'auto',ymin:'',ymax:'',ystep:'',vals:'ends',lstyle:'dots',arrowFrom:'',callPt:'',callTxt:'',callPos:'auto',callShape:'circle',callDx:'0',callDy:'0',valPos:'t',valOff:'{}',emph:'auto',emStyle:'fade',labSz:'{}',stkNote:'',stkRef:'',stkRefT:'',ymax:'',numFmt:'normal',comma:'on',zUr:'100',rankLay:'list',rankFoot:'',rankBadge:'box'};
 function itemLabels(){return $('kind').value==='list'?rows():pairs().map(x=>x[0])}
 function syncLab(){const lb=itemLabels().map(plain),el=$('labSel'),cur=el.value,m=labMap();el.innerHTML=lb.map((l,i)=>`<option value="${i}">${esc(l.length>16?l.slice(0,16)+'…':l)}${num(m[i])>0?`(${num(m[i])}pt)`:''}</option>`).join('');el.value=lb[+cur]!=null?cur:'0';
   const v=num(m[el.value]);if(document.activeElement!==$('labPt'))$('labPt').value=v>0?v:'';const f={bar:.8,hbar:.85,line:.75,pie:.85,rank:1,list:1}[$('kind').value]||.85;$('labPt').placeholder='自動 約'+Math.round(Z.pt*f*($('kind').value==='list'?1:Z.l)*10)/10}
@@ -679,6 +991,9 @@ function syncPts(keep){const lb=pairs().map(x=>x[0]),n=lb.length;
     const el=$(id),v=keep&&keep[id]!=null?String(keep[id]):el.value;el.innerHTML='<option value="">なし</option>'+op.map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('');el.value=op.some(o=>String(o[0])===v)?v:''})}
 function load(k){const s=SAMPLE[k];['ttl','sub','data','unit','src'].forEach(i=>$(i).value=s[i]||'');const o={...OPTDEF,...(s.opt||{})};syncPts(o);syncEm(o.emph);Object.keys(o).forEach(i=>{if(i!=='arrowFrom'&&i!=='callPt'&&i!=='emph')$(i).value=o[i]})}
 let st=null;try{st=JSON.parse(localStorage.getItem('zuhyo1'))}catch(e){}
+try{const rk=JSON.parse(localStorage.getItem('zuhyo1rk'))||{};Object.keys(rk).forEach(k=>{const r=rk[k];if(r&&typeof r.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(r.src))rankImgs[k]={src:r.src,w:+r.w||1,h:+r.h||1}})}catch(e){}
+try{const gi=JSON.parse(localStorage.getItem('zuhyo1gimg'));if(gi&&typeof gi.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(gi.src))gridImg={src:gi.src}}catch(e){}
+try{const ti=JSON.parse(localStorage.getItem('zuhyo1timg'));if(ti&&typeof ti.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(ti.src))tImg={src:ti.src}}catch(e){}
 try{const ci=JSON.parse(localStorage.getItem('zuhyo1img'));if(ci&&typeof ci.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(ci.src))cutImg={src:ci.src,w:+ci.w||1,h:+ci.h||1}}catch(e){}
 if(st){IDS.forEach(i=>{if(st[i]!=null)$(i).value=st[i]});syncPts(st);syncEm(st.emph);['zT','zV','zL','zC','zS'].forEach(i=>{if(num($(i).value)>=40)$(i).value=''});if(st.brk!=null)$('brk').checked=st.brk;if(st.tail!=null)$('callTail').checked=st.tail}else{load('bar')}
 let prevKind=$('kind').value;
@@ -722,6 +1037,51 @@ $('labPt').addEventListener('input',e=>{e.stopPropagation();setLab($('labSel').v
 $('labSel').addEventListener('change',()=>{const v=num(labMap()[$('labSel').value]);$('labPt').value=v>0?v:'';render()});
 $('labOne').addEventListener('click',()=>{setLab($('labSel').value,0);$('labPt').value='';render()});
 $('labAll').addEventListener('click',()=>{$('labSz').value='{}';$('labPt').value='';render()});
+const saveRk=()=>{try{localStorage.setItem('zuhyo1rk',JSON.stringify(rankImgs))}catch(_){}};
+$('rkFile').addEventListener('change',()=>{const f=$('rkFile').files[0],i=$('rkSel').value;if(!f||i==='')return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{let src=rd.result;if(Math.max(im.width,im.height)>1600){const sc=1600/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/png')}
+    rankImgs[i]={src,w:im.width,h:im.height};saveRk();$('rkFile').value='';render()};im.onerror=()=>toast('t1','画像を読み込めませんでした');im.src=rd.result};rd.readAsDataURL(f)});
+$('rkDel').addEventListener('click',()=>{delete rankImgs[$('rkSel').value];saveRk();render()});
+function drawParts(){const ps=tParts();$('partsEd').innerHTML=ps.map((p,i)=>`<div class="part" data-i="${i}"><input type="text" data-k="t" value="${esc(p.t||'')}" aria-label="文字"><input type="number" data-k="s" value="${esc(p.s??100)}" min="5" max="400" step="5" aria-label="大きさ"><input type="text" data-k="c" value="${esc(p.c||'')}" placeholder="色" aria-label="色">
+  <div class="opts"><input type="text" data-k="f" value="${esc(p.f||'')}" placeholder="マスの塗り" aria-label="マスの塗りの色" style="width:110px;height:36px;min-height:36px">
+  <label><input type="checkbox" data-k="img"${p.img?' checked':''}>画像</label><label><input type="checkbox" data-k="h"${p.h?' checked':''}>横組み</label><label><input type="checkbox" data-k="br"${p.br?' checked':''}>この後で改行</label><details class="deco"${p.sh&&p.sh!=='none'||p.rot||p.dx||p.dy||p.img?' open':''}><summary>飾り・画像</summary><div class="dg">
+    <label>形<select data-k="sh">${[['none','なし'],['circle','丸'],['square','四角'],['rounded','角丸'],['outline','枠線の四角'],['cube','積み木']].map(([v,t])=>`<option value="${v}"${(p.sh||'none')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    <label>形の色<input type="text" data-k="sf" value="${esc(p.sf||'')}" placeholder="例:紺"></label>
+    <label>傾き(度)<input type="number" data-k="rot" value="${esc(p.rot||0)}" step="1" min="-45" max="45"></label>
+    <label>左右ずらし%<input type="number" data-k="dx" value="${esc(p.dx||0)}" step="5"></label>
+    <label>上下ずらし%<input type="number" data-k="dy" value="${esc(p.dy||0)}" step="5"></label>
+    ${p.img?`<label>この部品の画像<input type="file" data-k="src" accept="image/png,image/jpeg,image/webp"></label>`:''}</div></details>
+  <span class="mv"><button type="button" data-a="up" aria-label="上へ">↑</button><button type="button" data-a="dn" aria-label="下へ">↓</button></span><button type="button" data-a="del">削除</button></div></div>`).join('')||'<p class="hint">部品がありません。「部品を追加」か「見出し欄から作り直す」を押してください。</p>'}
+const setParts=ps=>{$('tParts').value=JSON.stringify(ps);drawParts();render()};
+$('partsEd').addEventListener('change',e=>{const el=e.target;if(el.type!=='file'||el.dataset.k!=='src')return;const box=el.closest('.part'),i=+box.dataset.i,f=el.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const ps=tParts();if(!ps[i])return;ps[i].src=c.toDataURL('image/png');ps[i].iw=im.width;ps[i].ih=im.height;$('tParts').value=JSON.stringify(ps);render()};im.src=rd.result};rd.readAsDataURL(f)});
+$('partsEd').addEventListener('input',e=>{e.stopPropagation();const el=e.target,box=el.closest('.part');if(!box||el.type==='file')return;const ps=tParts(),i=+box.dataset.i,k=el.dataset.k;if(!ps[i])return;ps[i][k]=el.type==='checkbox'?(el.checked?1:0):['s','rot','dx','dy'].includes(k)?num(el.value):el.value;$('tParts').value=JSON.stringify(ps);if(k==='img')drawParts();render()});
+$('partsEd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.part').dataset.i,ps=tParts();if(b.dataset.a==='del')ps.splice(i,1);else if(b.dataset.a==='up'&&i>0)[ps[i-1],ps[i]]=[ps[i],ps[i-1]];else if(b.dataset.a==='dn'&&i<ps.length-1)[ps[i+1],ps[i]]=[ps[i],ps[i+1]];setParts(ps)});
+$('pAdd').addEventListener('click',()=>{const ps=tParts();ps.push({t:'',s:100,c:'',h:0,br:0});setParts(ps);const ins=$('partsEd').querySelectorAll('input[data-k="t"]');if(ins.length)ins[ins.length-1].focus()});
+$('pFromTtl').addEventListener('click',()=>{const sl=$('sub').value.split('\n').filter(x=>x.trim()),tl=$('ttl').value.split('\n').filter(x=>x.trim());setParts([...sl.map(t=>({t,s:40,c:'',h:0,br:1})),...tl.map((t,i)=>({t,s:100,c:'',h:0,br:i<tl.length-1?1:0}))])});
+const TPRE={
+ book:{w:150,h:95,o:{tDir:'h',tFont:'r',tWt:'900',tAlign:'c',tLs:'0',tLg:'12',tFx:'none',tBg:'book',tC1:'#d6d64a',tC2:'淡青',tFit:'on'},p:[{t:'子ども',s:100,c:'青緑'},{t:'読書',s:100,c:'青',br:1},{t:'推進法',s:52,c:'茶'},{t:' ',s:30},{t:'25',s:96,c:'茶'},{t:'年',s:52,c:'茶'}]},
+ vert:{w:35,h:75,o:{tDir:'v',tFont:'m',tWt:'900',tAlign:'s',tLs:'2',tLg:'10',tFx:'glow',tBg:'stripe',tC1:'#eef3f8',tC2:'#4f74a3',tFit:'on'},p:[{t:'熊本地震',s:100,c:'藍',br:1}],extra:[{t:'— 2026 —',s:30,c:'藍',h:1}]},
+ hor:{w:100,h:45,o:{tDir:'h',tFont:'m',tWt:'900',tAlign:'c',tLs:'4',tLg:'8',tFx:'glow',tBg:'stripe',tC1:'#eef3f8',tC2:'#4f74a3',tFit:'on'},p:[{t:'熊本地震',s:100,c:'藍',br:1},{t:'—— 2026 ——',s:32,c:'藍'}]},
+ circles:{w:150,h:32,o:{tDir:'h',tFont:'g',tWt:'900',tAlign:'c',tLs:'-4',tLg:'10',tFx:'none',tBg:'panel',tC1:'#f1c4ba',tC2:'#1f2550',tFit:'on',tShShadow:'on',tRule:'off'},p:[{t:'日',sh:'circle',sf:'#1f2a5a'},{t:'本',sh:'circle',sf:'白',c:'#1f2a5a',dy:-6},{t:'語',sh:'circle',sf:'#1f2a5a'},{t:'を',sh:'circle',sf:'白',c:'#1f2a5a',s:78,dy:8},{t:'味',sh:'circle',sf:'#d9707a',s:90},{t:'わ',sh:'circle',sf:'白',c:'#1f2a5a',dy:-6},{t:'う',sh:'circle',sf:'#1f2a5a'}]},
+ sugao:{w:50,h:50,o:{tDir:'h',tFont:'g',tWt:'900',tAlign:'s',tLs:'0',tLg:'-35',tFx:'none',tBg:'panel',tC1:'#f1c4ba',tC2:'#1f2550',tFit:'on',tShShadow:'off',tRule:'off'},p:[{t:'素',sh:'circle',sf:'#d9707a',br:1},{t:'顔',sh:'circle',sf:'#1f2a5a',dx:70}]},
+ cube:{w:30,h:80,o:{tDir:'v',tFont:'g',tWt:'900',tAlign:'s',tLs:'-4',tLg:'10',tFx:'ok',tBg:'none',tFit:'on',tShShadow:'off',tRule:'off'},p:[{t:'日',sh:'cube',sf:'#f0a030',c:'白',dx:-6},{t:'曜',sh:'cube',sf:'#f0a030',c:'白',dx:10},{t:'ひ',sh:'cube',sf:'#8fb46a',c:'白',dx:-4},{t:'ろ',sh:'cube',sf:'#8fb46a',c:'白',dx:6},{t:'ば',sh:'cube',sf:'#8fb46a',c:'白',dx:-8}]},
+ polka:{w:30,h:75,o:{tDir:'v',tFont:'m',tWt:'400',tAlign:'c',tLs:'6',tLg:'10',tFx:'none',tBg:'polka',tC1:'#f8f4e8',tFit:'on',tShShadow:'off',tRule:'off'},p:[{t:'あらゆる',s:70,c:'#3a4d86'},{t:'美',s:115,c:'#3a4d86'},{t:'の',s:70,c:'#3a4d86'},{t:'教室',s:100,c:'#3a4d86'}]},
+ goban:{w:25,h:85,o:{tDir:'v',tFont:'g',tWt:'900',tAlign:'c',tLs:'4',tLg:'10',tFx:'none',tBg:'bar',tC1:'#8fae5b',tFit:'on',tShShadow:'on',tRule:'off'},p:[{t:'囲',sh:'circle',sf:'白',c:'墨'},{t:'碁',sh:'circle',sf:'墨',c:'白'},{t:'手筋教室',c:'白'}]},
+ cross:{w:36,h:80,o:{tDir:'v',tFont:'r',tWt:'700',tAlign:'s',tLs:'0',tLg:'20',tFx:'none',tBg:'none',tFit:'on',tShShadow:'on',tRule:'off'},p:[{t:'クロスワード',sh:'outline',sf:'#7a9a4a',c:'#4f6e2c',br:1},{t:'',img:1,s:80},{t:'パ',sh:'square',sf:'#8fae5b',c:'白',rot:-3},{t:'ズ',sh:'square',sf:'#5a7a3a',c:'白',rot:7},{t:'ル',sh:'square',sf:'#8fae5b',c:'白',rot:-2},{t:'',img:1,s:80}]},
+ machikado:{w:50,h:70,o:{tDir:'v',tFont:'r',tWt:'700',tAlign:'s',tLs:'-8',tLg:'-6',tFx:'none',tBg:'diag',tC2:'#8ac04a',tFit:'on',tShShadow:'off',tRule:'off'},p:[{t:'街',sh:'circle',sf:'#5b4a8a',c:'白'},{t:'角',sh:'circle',sf:'#6a9e98',c:'白',br:1},{t:'だ',sh:'circle',sf:'#6a9e98',c:'白',dy:45},{t:'よ',sh:'circle',sf:'#5b4a8a',c:'白',dy:45},{t:'り',sh:'circle',sf:'#6a9e98',c:'白',dy:45}]},
+ pennant:{w:20,h:90,o:{tDir:'v',tFont:'g',tWt:'400',tAlign:'s',tLs:'-6',tLg:'10',tFx:'shadow',tBg:'pennant',tC1:'#86aed3',tFit:'on',tShShadow:'off',tRule:'off'},p:[{t:'クローズアップ',c:'白'},{t:'NOW',c:'#f6e98a',s:105}]},
+ finland:{w:45,h:85,o:{tDir:'v',tFont:'r',tWt:'400',tAlign:'s',tLs:'4',tLg:'25',tFx:'none',tBg:'pattern',tC2:'#c8323b',tFit:'on',tShShadow:'off',tRule:'small'},p:[{t:'素材の持ち味',s:52,c:'墨',br:1},{t:'生かした',s:52,c:'墨',br:1},{t:'フィンランド料理',s:100,c:'#c8323b'}]},
+ masu:{w:60,h:55,o:{tDir:'grid',tFont:'m',tWt:'700',tFx:'none',tBg:'none',tGc:'#6b4a2a',tGw:'100',tGx:'on',tGn:'',tGs:'72',tFit:'on'},p:[{t:'私',c:'白',f:'#6b4a2a'},{t:'が知る',br:1},{t:'公明党'},{t:'',img:1,br:1},{t:'地方議員'}]},
+ sq:{w:50,h:50,o:{tDir:'h',tFont:'g',tWt:'900',tAlign:'c',tLs:'0',tLg:'0',tFx:'shadow',tBg:'grad',tC1:'#2f7a3a',tC2:'#a9d18e',tFit:'on'},p:[{t:'能登',s:100,c:'白',br:1},{t:'地震',s:100,c:'白'}]}};
+$('tPreset').addEventListener('change',e=>{e.stopPropagation();const pr=TPRE[$('tPreset').value];if(!pr)return;$('w').value=pr.w;$('h').value=pr.h;Object.entries(pr.o).forEach(([k,v])=>$(k).value=v);
+  let ps=pr.p.map(x=>({h:0,br:0,c:'',f:'',img:0,sh:'none',sf:'',rot:0,dx:0,dy:0,s:100,...x}));if(pr.extra){ps[ps.length-1].br=0;ps=[{...ps[0],br:0},...pr.extra.map(x=>({br:0,c:'',...x}))];ps[0].br=0}
+  if($('tPreset').value==='vert'){ps=[{t:'熊本地震',s:100,c:'藍',h:0,br:0},{t:'— 2026 —',s:30,c:'藍',h:1,br:0}]}
+  $('tPreset').value='';setParts(ps)});
+$('tImg').addEventListener('change',()=>{const f=$('tImg').files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{let src=rd.result;if(Math.max(im.width,im.height)>2000){const sc=2000/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',0.9)}tImg={src};try{localStorage.setItem('zuhyo1timg',JSON.stringify(tImg))}catch(_){}$('tImg').value='';render()};im.src=rd.result};rd.readAsDataURL(f)});
+$('gImg').addEventListener('change',()=>{const f=$('gImg').files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{let src=rd.result;if(Math.max(im.width,im.height)>1200){const sc=1200/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/png')}gridImg={src};try{localStorage.setItem('zuhyo1gimg',JSON.stringify(gridImg))}catch(_){}$('gImg').value='';render()};im.src=rd.result};rd.readAsDataURL(f)});
+$('gImgDel').addEventListener('click',()=>{gridImg=null;try{localStorage.removeItem('zuhyo1gimg')}catch(_){}render()});
+$('tImgDel').addEventListener('click',()=>{tImg=null;try{localStorage.removeItem('zuhyo1timg')}catch(_){}render()});
 $('zReset').addEventListener('click',()=>{$('fpt').value='';['zT','zV','zL','zC','zS','zU'].forEach(i=>$(i).value='');render()});
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{tab=t.dataset.p;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));render()}));
 const toast=(id,m)=>{$(id).textContent=m;clearTimeout(toast[id]);toast[id]=setTimeout(()=>$(id).textContent='',6000)};
@@ -791,6 +1151,7 @@ $('mkpng').addEventListener('click',async()=>{
     $('pngNote').textContent=(vers.length>1?'(最後に書き出したモノクロ版を表示中)':'')+(r==='saved'?'保存しました。うまく保存されないときは、この画像を長押し(PCは右クリック)して保存してください。':'長押し(PCは右クリック)で画像を保存できます。');
     msgs.push(tag+(r==='saved'?`${f.toUpperCase()}(${g.pw}×${g.ph}px・${g.dpi}dpi)を保存`:r==='declined'?'はキャンセル':'は下の画像を長押しして保存'))}
   toast('t1',msgs.join('/'))});
+drawParts();
 render();
 }
 </script>
